@@ -12,15 +12,16 @@ a graph replicated between the devices of the workshop.
 
 The page is the whole application: **one HTML file**, with its CSS, its
 JavaScript and its WebGPU shaders inside, and a single import — GenosDB, from
-the CDN. Open it, press *Load sample workshop*, then copy the invite link from
-the top bar and open it on another device: the second one is not talking to a
-server, it is talking to the first.
+the CDN. Open it, sign in as *Owner (demo)*, press *Load sample workshop*, then
+copy the invite link from the top bar and open it on another device as *Alice
+(demo)*: the second one is not talking to a server, it is talking to the first —
+and it can read everything but sign nothing until the owner says so.
 
 > **What it is for.** dForja exists to show what GenosDB can carry when an
 > application is more than a list of records: a graph traversed at any depth, a
 > query language that searches text, dates and distances, values derived from
-> the history rather than stored, and every device a full replica that keeps
-> working offline. Each panel that runs a query has a `{ }` toggle showing the
+> the history rather than stored, every device a full replica that keeps
+> working offline, and every write signed by someone whose role allows it. Each panel that runs a query has a `{ }` toggle showing the
 > exact GenosDB query behind it.
 
 ## The sample workshop
@@ -112,6 +113,87 @@ carries it. Every device holds the whole graph in the browser (OPFS), syncs it
 peer to peer over WebRTC, and keeps working with no connection, catching up when
 it comes back. The status bar shows how many devices are connected right now.
 
+## Who may sign what
+
+A workshop's books are only worth something if you know who wrote them. dForja
+runs GenosDB's **Security Manager**: every person is a key pair on their own
+device, every write is signed with it, and every peer checks the signature and
+the signer's role before it applies anything. There is no server to ask.
+
+![The Team view: the ladder of roles, the governance engine, the people of the workshop and what they asked for](docs/team.png)
+
+| Role | Signs | How you get it |
+| --- | --- | --- |
+| **guest** | nothing — reads the whole workshop | any new identity |
+| **member** | stock counts, a request for a trade | governance, after 8 s |
+| **operator** | builds, receipts, orders made ready | the owner signs it |
+| **sales** | customer orders, shipments | the owner signs it |
+| **owner** | the catalog, costs, suppliers, purchases, roles | the constitution |
+
+The constitution — who the owner is, the roles and their verbs, the governance
+rule — is shipped in the file, the same on every device, and never read from the
+graph or the link:
+
+```js
+const db = await gdb(`dforja-${room}`, { rtc: true, sm: {
+  superAdmins: [OWNER],
+  customRoles: ROLES,
+  governanceRules: [{ if: { role: 'guest' }, offsetTimestamp: 8000, then: { assignRole: 'user' } }]
+} })
+```
+
+### Two gates
+
+- **GenosDB's own gate**, in every peer, on every operation: a signature that
+  does not verify, a guest's write, or a write to a node owned by someone else
+  is refused and never stored. Every node lives under its author's address —
+  `0x…:lot:…` — so nobody can write into another person's records, and the
+  workshop's settings, catalog and bills of materials live under the owner's.
+- **The books' gate**, in every honest peer, when it derives the stock, the
+  orders and the costs: a signed fact counts only if its author's role carries
+  its verb. A member's shipment is stored — the engine only knows *write* — but
+  the books refuse it, on every device, the same way. The Team view says how
+  many facts in the replica are not counted.
+
+Changes of state are facts of their own, signed by whoever made them: an order
+is not edited to *ready* or *shipped*; an operator signs a `ready` event and
+sales signs a `shipment`. So every line on the screen can say who did it.
+
+### Governance — what it is for, and what it is not
+
+Governance is GenosDB's rule engine: it runs in the owner's window and signs a
+role for anyone who matches a rule. dForja uses it for the one thing no client
+can fake — **time**: an identity watched unchanged for 8 seconds becomes a
+member. Trades are not earned by rules, because everything a person writes on
+their own node is self-declared; a rule on it would let anyone promote
+themselves. The owner signs trades by hand, from the requests in the Team view.
+
+Promotion needs the owner's window open: nobody else holds the key that signs
+it.
+
+### Revoking keeps the books
+
+Every peer judges an operation by its author's role *as that peer holds it*, so
+a device that syncs after someone is revoked would refuse everything they ever
+signed. Before any role change takes a verb away, the owner **seals** what that
+person signed under it — an owner-signed copy of each fact, counted in its place
+— so the books are the same on every device, those that join later included.
+
+### Tested against a tampered client
+
+The suite runs a modified client — a second GenosDB instance in the attacker's
+page, the real constitution, the attacker's real key, no interface in the way —
+that forges a shipment, an order, a lot in the owner's name and a write to the
+workshop's settings. On the owner's screen nothing moves: the forged settings
+never arrive, and the four facts that do are named as not counted. Two devices
+that join from nothing, before and after a revoke, read the same books as the
+owner.
+
+> **The demo keys are public.** *Owner*, *Alice* and *Bob* are the GenosDB
+> ecosystem's throwaway identities, so anyone can be the owner of a demo room.
+> A real workshop sets `SUPERADMIN` to its own address in the file before
+> publishing it.
+
 ## The structure in 3D
 
 The *Structure* view draws every bill of materials as one graph, directly on the
@@ -139,17 +221,14 @@ storage, every run in a fresh room:
 pnpm install && pnpm test
 ```
 
-The suite loads the sample workshop, checks the material plan against numbers
-worked out by hand, searches, edits a bill of materials, ships, builds, searches
-suppliers by distance, draws the structure on WebGPU, then opens a second device
-that catches up and creates an order the first one sees live.
-
-## Not in this version
-
-Roles: anyone with the room's link can write. GenosDB's Security Manager —
-signed identities, roles granted by governance, ownership and ACLs — is the next
-step: an owner who approves purchases, an operator who reports production, a
-salesperson who takes orders.
+- `tests/forja.spec.js` loads the sample workshop, checks the material plan
+  against numbers worked out by hand, searches, edits a bill of materials,
+  ships, builds, searches suppliers by distance, draws the structure on WebGPU,
+  then opens a second device that catches up and creates an order the first one
+  sees live.
+- `tests/roles.spec.js` onboards a guest through governance, has the owner sign
+  a trade, checks a third peer reads the same role, runs the tampered client,
+  revokes, and opens two devices from nothing to check they read the same books.
 
 ## Built with
 
