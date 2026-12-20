@@ -1,22 +1,13 @@
 // End-to-end: every peer in its own BrowserContext (own OPFS, localStorage, IndexedDB), every run in its own room.
 import { test, expect } from '@playwright/test'
+import { OWNER, RUN, kpi, nav, openPeer, roleOf } from './peers.js'
 
-const runId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
-const room = `forja-test-${runId}`
-
-const watchErrors = (page, tag, errors) => {
-  page.on('console', message => { if (message.type() === 'error') errors.push(`${tag}: ${message.text()}`) })
-  page.on('pageerror', error => errors.push(`${tag}: ${error.message}`))
-}
-const nav = (page, view) => page.locator(`.nav-btn[data-view="${view}"]`).click()
-const kpi = (page, label) => page.locator('.kpi', { hasText: label }).locator('.kpi-value')
+const room = `test-${RUN}`
 
 test('a workshop: plan, stock, orders, suppliers, 3D, and a second device in real time', async ({ browser }) => {
   const errors = []
-  const contextA = await browser.newContext()
-  const a = await contextA.newPage()
-  watchErrors(a, 'A', errors)
-  await a.goto(`/?room=${room}`)
+  const { context: contextA, page: a } = await openPeer(browser, OWNER, room, errors, 'A')
+  await expect(roleOf(a)).toHaveText('owner')
   await a.getByRole('button', { name: 'Load sample workshop' }).click()
   await expect(a.locator('#status-left')).toContainText('24 items')
   await expect(kpi(a, 'Open orders')).toHaveText('4')
@@ -76,13 +67,10 @@ test('a workshop: plan, stock, orders, suppliers, 3D, and a second device in rea
   await a.waitForFunction(() => window.forja.graph.state.gpu && window.forja.graph.state.nodes === 24)
   expect((await a.evaluate(() => window.forja.graph.state)).edges).toBe(38)
 
-  // A second device, with its own storage: it catches up, then writes, and A sees it live
+  // The owner's second device, with its own storage: it catches up, then writes, and A sees it live
   await nav(a, 'overview')
   await expect(kpi(a, 'Open orders')).toHaveText('3')
-  const contextB = await browser.newContext()
-  const b = await contextB.newPage()
-  watchErrors(b, 'B', errors)
-  await b.goto(`/?room=${room}`)
+  const { context: contextB, page: b } = await openPeer(browser, OWNER, room, errors, 'B')
   await expect(b.locator('#status-left')).toContainText('24 items', { timeout: 90_000 })
   await expect(kpi(b, 'Open orders')).toHaveText('3')
   await b.getByRole('button', { name: 'New order' }).click()
@@ -100,7 +88,8 @@ test('without WebGPU the structure is a tree', async ({ browser }) => {
   const context = await browser.newContext()
   const page = await context.newPage()
   await page.goto(`/?room=${room}-tree&gpu=0#structure`)
-  await page.waitForFunction(() => window.forja)
+  await page.locator('#identity-modal').getByRole('button', { name: OWNER.button }).click()
+  await expect(roleOf(page)).toHaveText('owner')
   await page.evaluate(() => window.forja.seedWorkshop())
   await expect(page.locator('#tree .node', { hasText: 'Workbench Anvil' })).toBeVisible()
   expect(await page.locator('#tree .node').count()).toBeGreaterThan(40)

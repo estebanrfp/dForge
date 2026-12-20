@@ -394,6 +394,55 @@ dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(4px); }
 .preview h4 { margin: 0 0 var(--space-2); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
 .preview .bad { color: var(--danger); }
 
+/* ── Identity door (GenosDB canonical, design guide §4.1) ──────────── */
+#identity-modal { width: min(440px, calc(100vw - var(--space-6))); text-align: center; }
+#identity-modal .modal-title { font-size: 26px; font-weight: 700; margin-bottom: var(--space-3); }
+.mnemonic-field { position: relative; }
+#mnemonic-input {
+  display: block; min-height: 45px; padding-right: 32px; overflow: hidden; resize: none;
+  background: none; font-family: var(--mono); font-size: 13px; text-align: left;
+}
+#mnemonic-input:focus { border-color: var(--border-strong); box-shadow: none; }
+#mnemonic-input[readonly] { color: var(--text-tertiary); background: var(--bg-primary); }
+.field-action { position: absolute; right: 6px; bottom: 6px; display: flex; padding: 5px; background: none; border: 0; color: var(--text-tertiary); cursor: pointer; }
+.field-action.inline { position: static; display: inline-flex; vertical-align: middle; }
+.field-action svg { width: 15px; height: 15px; }
+.field-action:hover { color: var(--text-primary); }
+.door-actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
+.door-actions .btn { width: 100%; min-height: 45px; font-size: 14px; }
+.door-demo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.door-demo .btn { min-height: 38px; font-size: 13px; }
+.modal-warn { display: grid; place-items: center; min-height: 45px; margin: var(--space-2) 0 0; font-size: 13px; font-weight: 600; color: var(--warn); }
+.identity-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); text-align: left; font-size: 13px; }
+.identity-facts dt { color: var(--text-tertiary); }
+.identity-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.identity-facts code { font-family: var(--mono); font-size: 12px; color: var(--text-secondary); }
+
+/* ── Session chip and role tags (§4.2, §4.3) ───────────────────────── */
+.session-chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: none; font-family: var(--mono); font-size: 12px; color: var(--text-secondary); cursor: pointer; }
+.session-chip:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.session-chip:empty { display: none; }
+.role-tag { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--role, var(--text-tertiary)); }
+.role-tag::before { content: "["; } .role-tag::after { content: "]"; }
+[data-role="user"] { --role: var(--ok); }
+[data-role="operator"], [data-role="sales"] { --role: var(--accent); }
+[data-role="superadmin"] { --role: var(--violet); }
+[data-role^="former-"] { --role: var(--text-tertiary); }
+.signed-by { font-family: var(--mono); font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
+
+/* ── Team ──────────────────────────────────────────────────────────── */
+.engine { display: flex; align-items: center; gap: var(--space-3); }
+.engine::before { content: ""; flex: 0 0 9px; height: 9px; border-radius: 50%; background: var(--text-tertiary); }
+.engine.on::before { background: var(--ok); box-shadow: 0 0 12px var(--ok); animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .45; } }
+.ladder { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-2); }
+.rung { padding: var(--space-3); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-secondary); }
+.rung .role-tag { display: block; margin-bottom: var(--space-1); }
+.rung p { font-size: 12px; color: var(--text-secondary); }
+.rung small { display: block; margin-top: var(--space-2); font-size: 11px; color: var(--text-tertiary); }
+.rung.me { border-color: color-mix(in srgb, var(--role, var(--accent)) 60%, transparent); }
+select.member-row { width: auto; min-height: 28px; padding: 0 var(--space-2); font-size: 12px; }
+
 /* ── Toasts (GenosDB canonical) ────────────────────────────────────── */
 .toast-stack { position: fixed; inset: auto; right: var(--space-5); bottom: calc(var(--band) + var(--space-4)); margin: 0; padding: 0; border: none; background: none; display: flex; flex-direction: column; gap: var(--space-3); overflow: visible; }
 .toast { display: flex; align-items: center; gap: var(--space-3); min-width: 280px; max-width: 380px; padding: 14px 18px; background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); border-left: 3px solid var(--text-tertiary); border-radius: var(--radius-md); box-shadow: var(--shadow); font-size: 14px; font-weight: 600; cursor: pointer; animation: toast-in .3s ease; transition: opacity .4s, transform .4s; }
@@ -433,9 +482,10 @@ dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(4px); }
       <button class="icon-btn" id="invite-btn" title="Copy a link that opens this workshop on another device" aria-label="Copy invite link">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
       </button>
-      <button class="icon-btn" id="settings-btn" title="Workshop settings" aria-label="Workshop settings">
+      <button class="icon-btn" id="settings-btn" title="Workshop settings" data-title="Workshop settings" aria-label="Workshop settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       </button>
+      <button class="session-chip" id="session-chip" title="Your identity" aria-label="Your identity"></button>
     </div>
   </header>
 
@@ -465,6 +515,10 @@ dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(4px); }
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><circle cx="12" cy="13" r="2"/><path d="M12 7.5V11M10.5 14.3l-4 2M13.5 14.3l4 2"/></svg>
         <span>Structure</span>
       </button>
+      <button class="nav-btn" data-view="team">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>
+        <span>Team</span>
+      </button>
     </nav>
 
     <div class="main">
@@ -476,7 +530,7 @@ dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(4px); }
             <div class="list-head">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
               <input id="catalog-search" class="search" type="text" placeholder="Search parts and materials…" aria-label="Search the catalog" autocomplete="off">
-              <button class="icon-btn" id="new-item-btn" title="New item" aria-label="New item">
+              <button class="icon-btn" id="new-item-btn" title="New item" data-title="New item" aria-label="New item">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
               </button>
             </div>
@@ -490,6 +544,7 @@ dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(4px); }
         <section class="view" id="view-orders" hidden></section>
         <section class="view" id="view-planning" hidden></section>
         <section class="view" id="view-suppliers" hidden></section>
+        <section class="view" id="view-team" hidden></section>
 
         <section class="view stage-view" id="view-structure" hidden>
           <div class="stage" id="stage">
@@ -522,6 +577,44 @@ dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(4px); }
     </div>
   </div>
 </div>
+
+<!-- The identity door (GenosDB design guide §4.1). Dismissible: a guest reads the whole workshop.
+     Demo only: the three one-click identities are the ecosystem's public, throwaway ones (§4.5).
+     A real workshop ships no mnemonic: it sets SUPERADMIN to the owner's address at build time. -->
+<dialog id="identity-modal">
+  <h2 class="modal-title">dForja</h2>
+  <p class="modal-hint" id="door-hint"></p>
+  <dl class="identity-facts" id="identity-facts" hidden>
+    <dt>address</dt>
+    <dd><code id="identity-addr"></code>
+      <button type="button" id="identity-copy" class="field-action inline" title="Copy your full address" aria-label="Copy your full address">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      </button>
+    </dd>
+    <dt>role</dt><dd id="identity-role"></dd>
+    <dt>unlocked by</dt><dd id="identity-unlock"></dd>
+    <dt>passkey on this browser</dt><dd id="identity-passkey"></dd>
+  </dl>
+  <div class="mnemonic-field" id="mnemonic-field">
+    <textarea id="mnemonic-input" rows="1" placeholder="Enter your 12-word mnemonic phrase to log in or recover…" aria-label="Mnemonic phrase"></textarea>
+    <button type="button" id="mnemonic-clip" class="field-action" title="Copy phrase" aria-label="Copy phrase" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+    </button>
+  </div>
+  <div class="door-actions">
+    <button class="btn primary" id="generate-btn">Generate new identity</button>
+    <button class="btn primary" id="login-btn">Login with mnemonic</button>
+    <button class="btn primary" id="passkey-protect-btn" hidden>Protect with passkey</button>
+    <button class="btn" id="passkey-login-btn" hidden>Login with passkey</button>
+    <div class="door-demo" id="door-demo">
+      <button class="btn ghost" data-demo="owner">🛡️ Owner (demo)</button>
+      <button class="btn ghost" data-demo="alice">👩‍🦰 Alice (demo)</button>
+      <button class="btn ghost" data-demo="bob">👨‍🦱 Bob (demo)</button>
+    </div>
+    <button class="btn ghost" id="identity-logout-btn" hidden>Logout</button>
+  </div>
+  <p class="modal-warn" id="phrase-warning" hidden>Save this phrase. There is no reset.</p>
+</dialog>
 
 <!-- Item -->
 <dialog id="item-modal">
@@ -636,19 +729,133 @@ dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(4px); }
  *   db.put / db.remove                every write a whole value (spread the old one)
  *   db.link / db.unlink               the bill of materials as a graph: item → line → component
  *   db.room 'peer:join' / 'peer:leave'  presence
+ *   sm: { superAdmins, customRoles, governanceRules }   the constitution: who may sign what
+ *   db.sm identity door                mnemonic, passkey, the session state as the only source of truth
+ *   db.sm.assignRole                   the owner signs each trade; governance onboards newcomers by time
+ *   db.sm.executeWithPermission(verb)  the workshop's own verbs, checked before each action
  *
  * Stock is never a counter: every receipt is a lot node, every withdrawal an issue node,
  * so two devices drawing on one material at the same time never overwrite each other.
+ *
+ * Authority is never a field anyone can write. Every node lives under its author's address
+ * (`0x…:kind:id`), which every peer enforces: only its author may write it. Every change of
+ * state is a node of its own, signed by whoever made it — a shipment, an order made ready, a
+ * lot received — and a fact counts only when its author's role carries its verb.
  */
 import { gdb } from 'https://cdn.jsdelivr.net/npm/genosdb@0.39.0/dist/index.min.js'
 
-// ── Room ─────────────────────────────────────────────────────────────────────
-const params = new URLSearchParams(location.search)
-const room = params.get('room') ?? localStorage.getItem('forja.room') ?? `forja-${crypto.randomUUID().slice(0, 8)}`
-if (!params.get('room')) { params.set('room', room); history.replaceState(null, '', `?${params}`) }
-localStorage.setItem('forja.room', room)
+// ── The constitution: identical on every peer, never read from the graph or the URL ──
+/**
+ * Canonical demo identities of the GenosDB ecosystem (design guide §4.5): public and
+ * throwaway, so any two windows can sign in with one click and already know each other.
+ * DEMO ONLY — a real workshop ships no mnemonic: SUPERADMIN.address becomes the owner's
+ * address at build time, and the demo buttons go with it.
+ */
+const SUPERADMIN = {
+  name: 'Superadmin', emoji: '🛡️',
+  mnemonic: 'panic now afford carbon donate lecture drift excite collect essay stuff prosper',
+  address: '0xbfDe0eCEC5332Fd86D2570085571D6051Df098dA'
+}
+const ALICE = {
+  name: 'Alice', emoji: '👩‍🦰',
+  mnemonic: 'prosper fossil kitten crisp view spread jeans shield prosper myself awake usage',
+  address: '0x3546D4BA0ac3bfDea3F1511F82a078DDdb3F4931'
+}
+const BOB = {
+  name: 'Bob', emoji: '👨‍🦱',
+  mnemonic: 'salmon grant recall neutral banner glow pluck divert cactus theory rally ship captain shaft cactus',
+  address: '0x8089C0480139d85D82c1E20eeF08a77EF8cD7DEC'
+}
+/** The workshop's owner: the root of trust, the only signer of roles, master data and purchases. */
+const OWNER = SUPERADMIN.address
 
-const db = await gdb(room, { rtc: true })
+/**
+ * The roles, as the workshop's trades. The engine enforces `write`, `link` and `delete` on every
+ * peer; the other verbs are the workshop's own, and the model honours a fact only when its
+ * author's role carries the verb behind it (`verbOf`).
+ *
+ * Trades are lateral: an operator is not above sales. A trade that is revoked becomes its
+ * `former-` twin, which keeps the trade's verbs, so what that person signed stays in the books,
+ * and drops `write`, so every peer refuses whatever they sign next.
+ */
+const ROLES = {
+  superadmin: { can: ['assignRole', 'delete', 'catalog', 'purchase'], inherits: ['operator', 'sales'] },
+  operator: { can: ['build', 'receive'], inherits: ['user'] },
+  sales: { can: ['sell', 'ship'], inherits: ['user'] },
+  user: { can: ['write', 'link', 'sync', 'count', 'request'], inherits: ['guest'] },
+  'former-operator': { can: ['build', 'receive'], inherits: ['guest'] },
+  'former-sales': { can: ['sell', 'ship'], inherits: ['guest'] },
+  'former-user': { can: ['count'], inherits: ['guest'] },
+  guest: { can: ['read', 'sync'] }
+}
+
+/**
+ * Governance: what rules do better than a person, and nothing more. A newcomer becomes a
+ * member once the engine has watched its node, unchanged, for eight seconds — the one condition
+ * no modified client can forge. Trades are not earned: every field a user writes on its own
+ * node is self-declared, so a rule on it would be self-promotion. The owner signs them by hand,
+ * and no rule matches their labels, so the engine never overwrites that decision.
+ */
+const GOVERNANCE_RULES = [
+  { if: { role: 'guest' }, offsetTimestamp: 8000, then: { assignRole: 'user' } }
+]
+
+// ── Room: one graph per workshop ─────────────────────────────────────────────
+const params = new URLSearchParams(location.search)
+const room = params.get('room') ?? localStorage.getItem('dforja.room') ?? crypto.randomUUID().slice(0, 8)
+if (!params.get('room')) { params.set('room', room); history.replaceState(null, '', `?${params}`) }
+localStorage.setItem('dforja.room', room)
+
+const db = await gdb(`dforja-${room}`, {
+  rtc: true,
+  sm: { superAdmins: [OWNER], customRoles: ROLES, governanceRules: GOVERNANCE_RULES }
+})
+
+// ── Authority, as every peer reads it ────────────────────────────────────────
+const sameAddress = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase()
+/** Mirrors the engine's own check: a role carries a verb directly or through what it inherits. */
+const can = (role, verb, seen = new Set()) => {
+  const def = ROLES[role]
+  if (!def || seen.has(role)) return false
+  seen.add(role)
+  return def.can.includes(verb) || (def.inherits ?? []).some(parent => can(parent, verb, seen))
+}
+/** The author every peer verified: the address an id lives under (`0x…:`). */
+const idOwner = id => /^(0x[0-9a-fA-F]{40}):/.exec(id)?.[1] ?? null
+/** A node's author, when its id and its value agree on it. */
+const authorOf = (id, value) => {
+  const owner = idOwner(id)
+  return owner && (!value?.owner || sameAddress(value.owner, owner)) ? owner : null
+}
+/** The verb a fact needs from its author. */
+const verbOf = value => {
+  switch (value?.type) {
+    case 'settings': case 'item': case 'bom': case 'supplier': return 'catalog'
+    case 'po': return 'purchase'
+    case 'order': return 'sell'
+    case 'shipment': return 'ship'
+    case 'ready': return 'build'
+    case 'count': return 'count'
+    case 'lot': return value.source === 'build' ? 'build' : value.source === 'opening' ? 'catalog' : 'receive'
+    case 'issue': return value.reason === 'ship' ? 'ship' : 'build'
+    default: return null
+  }
+}
+/** Where a node lives: under its author's address. */
+const ownId = (kind, key = shortId()) => `${me()}:${kind}:${key}`
+const me = () => db.sm.getActiveEthAddress()
+const lastPart = id => id.split(':').pop()
+
+const ROLE_LABEL = {
+  superadmin: 'owner', user: 'member', operator: 'operator', sales: 'sales', guest: 'guest',
+  'former-operator': 'former operator', 'former-sales': 'former sales', 'former-user': 'former member'
+}
+/** The role a verb asks for, named for the title of a control that is locked. */
+const VERB_ROLE = { catalog: 'owner', purchase: 'owner', assignRole: 'owner', build: 'operator', receive: 'operator', sell: 'sales', ship: 'sales', count: 'member', request: 'member' }
+const VERB_TEXT = {
+  catalog: 'Changing the catalog', purchase: 'Ordering from suppliers', assignRole: 'Assigning roles', build: 'Building',
+  receive: 'Receiving goods', sell: 'Taking orders', ship: 'Shipping', count: 'Counting stock', request: 'Asking for a trade'
+}
 
 // ── Small helpers ────────────────────────────────────────────────────────────
 const $ = (selector, root = document) => root.querySelector(selector)
@@ -755,6 +962,104 @@ const openForm = (modal, setup) => new Promise(resolve => {
   modal.showModal()
 })
 
+// ── Identity: the door, the session chip, and the gate on every control ──────
+/** The session as the Security Manager last reported it — never tracked anywhere else. */
+const session = { active: false, address: null }
+const PASSKEYS_AVAILABLE = isSecureContext && !!window.PublicKeyCredential && !/^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname)
+const DOOR_HINT = 'A workshop ERP whose books live on your devices. Sign in to work in it — or close this to look around.'
+const DEMO = { owner: SUPERADMIN, alice: ALICE, bob: BOB }
+const door = {
+  modal: $('#identity-modal'), hint: $('#door-hint'), facts: $('#identity-facts'), addr: $('#identity-addr'),
+  role: $('#identity-role'), unlock: $('#identity-unlock'), passkey: $('#identity-passkey'),
+  field: $('#mnemonic-field'), mnemonic: $('#mnemonic-input'), clip: $('#mnemonic-clip'),
+  generate: $('#generate-btn'), login: $('#login-btn'), protect: $('#passkey-protect-btn'),
+  passkeyLogin: $('#passkey-login-btn'), demo: $('#door-demo'), logout: $('#identity-logout-btn'), warning: $('#phrase-warning')
+}
+const chip = $('#session-chip')
+const show = (el, visible) => { el.hidden = !visible }
+const openDoor = () => { if (!door.modal.open) door.modal.showModal() }
+
+/** The role every peer agrees on, from the graph — not the one this client believes. */
+const myRole = () => session.active ? (model?.roleOf(session.address) ?? (sameAddress(session.address, OWNER) ? 'superadmin' : 'guest')) : 'guest'
+const allowed = verb => session.active && can(myRole(), verb)
+const roleName = role => ROLE_LABEL[role] ?? role
+const lockTitle = verb => session.active
+  ? `${VERB_TEXT[verb]} needs the ${VERB_ROLE[verb]} role — you are ${roleName(myRole())}`
+  : `${VERB_TEXT[verb]} needs an identity — sign in first`
+/** Gate by degrees: a locked control stays visible and names its price; signed out, it opens the door. */
+const gate = (verb, attrs) => allowed(verb) ? attrs
+  : session.active ? { ...attrs, disabled: true, title: lockTitle(verb) }
+  : { ...attrs, title: lockTitle(verb), onclick: openDoor }
+const roleTag = role => h('span', { class: 'role-tag', 'data-role': role, text: roleName(role) })
+const signedBy = address => h('span', { class: 'signed-by', title: address, text: address ? db.sm.abbrAddr(address) : '—' })
+
+const autoGrow = () => {
+  const field = door.mnemonic
+  field.style.height = 'auto'
+  field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`
+}
+const syncClip = () => show(door.clip, !!door.mnemonic.value.trim() && door.mnemonic.readOnly)
+
+/** Draws both phases of the door from the state object alone: no flags, nothing remembered. */
+const renderDoor = state => {
+  const { isActive, activeAddress, hasVolatileIdentity, hasWebAuthnHardwareRegistration, isWebAuthnProtected } = state
+  const onboarding = hasVolatileIdentity && !isActive
+  show(door.field, !isActive)
+  show(door.facts, isActive)
+  show(door.generate, !onboarding && !isActive)
+  show(door.login, !isActive)
+  show(door.protect, PASSKEYS_AVAILABLE && !isWebAuthnProtected && (onboarding || (isActive && hasVolatileIdentity)))
+  show(door.passkeyLogin, !onboarding && !isActive && PASSKEYS_AVAILABLE && hasWebAuthnHardwareRegistration)
+  show(door.demo, !onboarding && !isActive)
+  show(door.logout, isActive)
+  show(door.warning, onboarding)
+  door.hint.textContent = isActive ? 'Your identity: a key pair on this device. Everything you do in the workshop is signed with it.' : DOOR_HINT
+  if (isActive) {
+    door.addr.textContent = db.sm.abbrAddr(activeAddress)
+    door.role.replaceChildren(roleTag(myRole()))
+    door.unlock.textContent = isWebAuthnProtected ? 'passkey' : 'mnemonic — the session ends with the tab; a passkey keeps it'
+    door.passkey.textContent = hasWebAuthnHardwareRegistration ? 'yes' : 'no'
+  }
+  door.mnemonic.readOnly = onboarding
+  // The phrase is the Security Manager's to hand over — the app never keeps a copy.
+  if (onboarding) door.mnemonic.value = db.sm.getMnemonicForDisplayAfterRegistrationOrRecovery() ?? door.mnemonic.value
+  else if (isActive || document.activeElement !== door.mnemonic) door.mnemonic.value = ''
+  syncClip()
+  autoGrow()
+}
+
+/** The chip, top-right: abbreviated address and the role the graph agrees on. */
+const renderChip = () => {
+  if (!session.active) return chip.replaceChildren()
+  chip.replaceChildren(h('span', { text: db.sm.abbrAddr(session.address) }), roleTag(myRole()))
+  if (door.modal.open && !door.facts.hidden) door.role.replaceChildren(roleTag(myRole()))
+}
+
+door.modal.addEventListener('click', event => { if (event.target === door.modal) door.modal.close() })
+door.mnemonic.addEventListener('input', () => { syncClip(); autoGrow() })
+door.clip.addEventListener('click', async () => { await navigator.clipboard.writeText(door.mnemonic.value.trim()); toast('Phrase copied', 'success') })
+$('#identity-copy').addEventListener('click', async () => { await navigator.clipboard.writeText(session.address ?? ''); toast('Address copied', 'success') })
+door.generate.addEventListener('click', async () => {
+  if (!await db.sm.startNewUserRegistration()) return toast('Could not generate an identity', 'error')
+  toast('Identity generated — save the phrase before you leave', 'success')
+})
+const loginWith = async mnemonic => {
+  if (!mnemonic) return toast('Paste a mnemonic phrase first', 'error')
+  try { await db.sm.loginOrRecoverUserWithMnemonic(mnemonic) } catch { toast('That mnemonic is not valid', 'error') }
+}
+door.login.addEventListener('click', () => loginWith(door.mnemonic.value.trim()))
+door.demo.addEventListener('click', event => { const who = DEMO[event.target.closest('[data-demo]')?.dataset.demo]; if (who) loginWith(who.mnemonic) })
+door.protect.addEventListener('click', async () => {
+  try { if (!await db.sm.protectCurrentIdentityWithWebAuthn()) toast('No passkey: cancelled, or this authenticator cannot keep a key (no PRF). The phrase still signs you in.', 'error') }
+  catch { toast('Could not register the passkey', 'error') }
+})
+door.passkeyLogin.addEventListener('click', async () => {
+  try { if (!await db.sm.loginCurrentUserWithWebAuthn()) toast('Passkey login cancelled', 'error') }
+  catch { toast('Could not sign in with the passkey', 'error') }
+})
+door.logout.addEventListener('click', () => db.sm.clearSecurity())
+chip.addEventListener('click', openDoor)
+
 // ── The model: one subscription, derived once a frame ────────────────────────
 const store = new Map()
 let model = null
@@ -776,13 +1081,38 @@ db.map({}, ({ id, value, action }) => {
   markDirty()
 })
 
-/** Everything the views show, computed from the replica. */
+const SETTINGS_ID = `${OWNER}:settings`
+/** The earliest of two signed events about one thing: whoever did it first did it. */
+const firstOf = (map, key, node) => { const seen = map.get(key); if (!seen || node.at < seen.at) map.set(key, node) }
+/** The latest of several signed observations of one thing. */
+const latestOf = (map, key, node) => { const seen = map.get(key); if (!seen || node.at > seen.at) map.set(key, node) }
+
+/** Everything the views show, computed from the replica — and only from what its authors could sign. */
 const derive = () => {
-  const items = new Map(), boms = [], lots = [], issues = [], orders = [], pos = [], suppliers = []
-  let settings = DEFAULT_SETTINGS
+  // Roles first: every other fact is judged against them.
+  const userNodes = new Map()
+  for (const [id, value] of store) if (id.startsWith('user:') && value) userNodes.set(id.slice(5).toLowerCase(), { ...value, address: id.slice(5) })
+  const roleOf = address => {
+    if (!address) return 'guest'
+    if (sameAddress(address, OWNER)) return 'superadmin'
+    const value = userNodes.get(address.toLowerCase())
+    if (!value?.role) return 'guest'
+    return value.expiresAt && new Date(value.expiresAt).getTime() < Date.now() ? 'guest' : value.role
+  }
+  const honoured = (id, value) => {
+    const author = authorOf(id, value), verb = verbOf(value)
+    return author && verb && can(roleOf(author), verb) ? author : null
+  }
+
+  const items = new Map(), boms = [], lots = [], issues = [], orders = [], pos = [], suppliers = [], counts = new Map()
+  const readies = new Map(), shipments = new Map()
+  let settings = DEFAULT_SETTINGS, refused = 0
   for (const [id, value] of store) {
-    const node = { ...value, id }
-    switch (value?.type) {
+    if (id.startsWith('user:') || !value?.type) continue
+    const author = honoured(id, value)
+    if (!author) { refused++; continue }
+    const node = { ...value, id, author }
+    switch (value.type) {
       case 'item': items.set(id, node); break
       case 'bom': boms.push(node); break
       case 'lot': lots.push(node); break
@@ -790,8 +1120,27 @@ const derive = () => {
       case 'order': orders.push(node); break
       case 'po': pos.push(node); break
       case 'supplier': suppliers.push(node); break
-      case 'settings': settings = { ...DEFAULT_SETTINGS, ...value }; break
+      case 'ready': firstOf(readies, value.order, node); break
+      case 'shipment': firstOf(shipments, value.order, node); break
+      case 'count': latestOf(counts, value.item, node); break
+      case 'settings': if (id === SETTINGS_ID) settings = { ...DEFAULT_SETTINGS, ...value }; break
     }
+  }
+
+  // A status is what its signed events say: shipped by sales, made ready by an operator
+  for (const order of orders) {
+    const ready = readies.get(order.id), shipment = shipments.get(order.id)
+    order.status = shipment ? 'shipped' : ready ? 'ready' : 'open'
+    if (ready) Object.assign(order, { readyAt: ready.at, readyBy: ready.author })
+    if (shipment) Object.assign(order, { shippedAt: shipment.at, shippedBy: shipment.author, cogs: shipment.cogs })
+  }
+  // A purchase order is received when an operator signs a lot against it
+  const receipts = new Map()
+  for (const lot of lots) if (lot.source === 'purchase' && lot.ref) firstOf(receipts, lot.ref, lot)
+  for (const po of pos) {
+    const lot = receipts.get(po.id)
+    po.status = lot ? 'received' : 'ordered'
+    if (lot) Object.assign(po, { receivedAt: lot.at, receivedBy: lot.author, receivedQty: lot.qty })
   }
 
   const children = new Map(), parents = new Map()
@@ -874,8 +1223,11 @@ const derive = () => {
     if (kind) valueByKind[kind] += list.reduce((sum, lot) => sum + lot.left * (lot.unitCost ?? 0), 0)
   }
 
+  const users = [...userNodes.values()].map(user => ({ ...user, role: roleOf(user.address) }))
+  if (!users.some(user => sameAddress(user.address, OWNER))) users.push({ address: OWNER, role: 'superadmin' })
+
   const m = {
-    items, boms, lots, issues, orders, pos, suppliers, settings, children, parents, lotsBy,
+    items, boms, lots, issues, orders, pos, suppliers, settings, children, parents, lotsBy, counts, users, roleOf, refused,
     stockOf, freeOf, reservedOf: id => reserved.get(id) ?? 0, onOrderOf: id => onOrder.get(id) ?? 0,
     costOf, levelOf, ropOf, lowOf, dailyOf, leadOf, suppliersOf, inventoryValue, valueByKind, perMinute
   }
@@ -952,14 +1304,14 @@ const createLedger = m => {
       lot.left -= take
       rest -= take
       cost += take * (lot.unitCost ?? 0)
-      writes.push(db.put({ type: 'issue', item, lot: lot.id, qty: take, unitCost: lot.unitCost ?? 0, reason, ref, at: Date.now() }, `issue:${shortId()}${shortId()}`))
+      writes.push(db.put({ type: 'issue', item, lot: lot.id, qty: take, unitCost: lot.unitCost ?? 0, reason, ref, at: Date.now(), owner: me() }, ownId('issue', `${shortId()}${shortId()}`)))
     }
     if (rest > EPS) throw new Error(`Not enough ${m.items.get(item)?.name ?? item}`)
     return cost
   }
   const receive = (item, qty, unitCost, source, ref) => {
-    const id = `lot:${shortId()}${shortId()}`
-    const lot = { type: 'lot', item, qty, unitCost, source, ref, at: Date.now() }
+    const id = ownId('lot', `${shortId()}${shortId()}`)
+    const lot = { type: 'lot', item, qty, unitCost, source, ref, at: Date.now(), owner: me() }
     push(lots, item, { ...lot, id, left: qty })
     writes.push(db.put(lot, id))
   }
@@ -982,9 +1334,20 @@ const runBuild = async (m, plan, ref) => {
 
 const shortText = (m, short) => [...short].map(([id, qty]) => `${qtyOf(qty, m.items.get(id))} ${m.items.get(id)?.name ?? id}`).join(', ')
 
-// ── Actions ──────────────────────────────────────────────────────────────────
+// ── Actions: each checks its verb first, then signs under its author's address ──
+/**
+ * A courtesy to the user, not the gate: the gate is every receiver's. A write this allowed
+ * is still refused everywhere if the role does not carry it.
+ */
+const guard = async verb => {
+  if (!session.active) { openDoor(); return false }
+  try { await db.sm.executeWithPermission(verb); return true }
+  catch { toast(lockTitle(verb), 'warning'); return false }
+}
+
 const actions = {
   async editItem (id) {
+    if (!await guard('catalog')) return
     const current = id ? model.items.get(id) : null
     const data = await openForm($('#item-modal'), form => {
       $('#item-modal-title').textContent = current ? `Edit ${current.name}` : 'New item'
@@ -997,10 +1360,11 @@ const actions = {
     const item = {
       ...current, type: 'item', name: data.name.trim(), sku: data.sku.trim().toUpperCase(), kind: data.kind, unit: data.unit.trim() || 'pcs',
       cost: Number(data.cost) || 0, labor: Number(data.labor) || 0, price: Number(data.price) || 0,
-      reorder: Number(data.reorder) || 0, leadDays: Number(data.leadDays) || 7
+      reorder: Number(data.reorder) || 0, leadDays: Number(data.leadDays) || 7, owner: OWNER
     }
     delete item.id
-    const newId = id ?? `item:${shortId()}`
+    delete item.author
+    const newId = id ?? ownId('item')
     await db.put(item, newId)
     ui.itemId = newId
     toast(current ? 'Item saved' : `${item.name} added to the catalog`, 'success')
@@ -1009,6 +1373,7 @@ const actions = {
   },
 
   async deleteItem (id) {
+    if (!await guard('catalog')) return
     const item = model.items.get(id)
     if (!await confirmAction({ title: `Delete ${item.name}?`, body: 'Its bill-of-materials lines go with it, on every device. Lots and past orders stay.', confirmLabel: 'Delete' })) return
     const lines = [...(model.children.get(id) ?? []), ...(model.parents.get(id) ?? [])]
@@ -1020,32 +1385,36 @@ const actions = {
 
   /** A bill-of-materials line: its own node (edges carry no quantity), linked item → line → component. */
   async addLine (parent, child, qty) {
+    if (!await guard('catalog')) return
     if (!child || !(qty > 0)) return toast('Choose a component and a quantity', 'warning')
     if (child === parent) return toast('An item cannot contain itself', 'error')
     // $edge: does the component already contain the item somewhere below it?
     const cycle = await query({ query: { id: child, $edge: { id: parent } } })
     if (cycle.length) return toast(`${model.items.get(child).name} already contains ${model.items.get(parent).name}: that would be a loop`, 'error')
-    const id = `bom:${parent}>${child}`
-    await db.put({ type: 'bom', parent, child, qty }, id)
+    const id = ownId('bom', `${lastPart(parent)}>${lastPart(child)}`)
+    await db.put({ type: 'bom', parent, child, qty, owner: OWNER }, id)
     await db.link(parent, id)
     await db.link(id, child)
     toast(`${model.items.get(child).name} added`, 'success')
   },
 
   async setLineQty (line, qty) {
-    if (!(qty > 0)) return
-    const { id, ...value } = line
+    if (!(qty > 0) || !await guard('catalog')) return
+    const { id, author, ...value } = line
     await db.put({ ...value, qty }, id)
   },
 
   async unlinkLine (line, quiet) {
+    if (!quiet && !await guard('catalog')) return
     await db.unlink(line.parent, line.id)
     await db.unlink(line.id, line.child)
     await db.remove(line.id)
     if (!quiet) toast('Component removed', 'success')
   },
 
+  /** A lot signed by whoever receives it; against a purchase order, that lot is the receipt. */
   async receive (itemId, po) {
+    if (!await guard('receive')) return
     const item = model.items.get(itemId)
     const data = await openQty({
       mode: 'receive', title: `Receive ${item.name}`,
@@ -1057,14 +1426,11 @@ const actions = {
     const ledger = createLedger(model)
     ledger.receive(itemId, qty, unitCost, po ? 'purchase' : 'receipt', po?.id)
     await ledger.flush()
-    if (po) {
-      const { id, ...value } = po
-      await db.put({ ...value, status: 'received', receivedAt: Date.now(), qty }, id)
-    }
     toast(`${qtyOf(qty, item)} of ${item.name} in stock`, 'success')
   },
 
   async build (itemId) {
+    if (!await guard('build')) return
     const item = model.items.get(itemId)
     const preview = qty => {
       const plan = planBuild(model, itemId, qty)
@@ -1088,6 +1454,7 @@ const actions = {
   },
 
   async newOrder () {
+    if (!await guard('sell')) return
     const products = [...model.items.values()].filter(item => item.kind === 'product')
     if (!products.length) return toast('Add a product to the catalog first', 'warning')
     const data = await openForm($('#order-modal'), form => {
@@ -1101,13 +1468,14 @@ const actions = {
     const dueAt = new Date(`${data.due}T12:00:00`).getTime()
     await db.put({
       type: 'order', number: docNumber('SO'), item: data.product, qty: Number(data.qty), price: Number(data.price) || 0,
-      customer: data.customer.trim(), due: data.due, dueAt, status: 'open', createdAt: Date.now()
-    }, `order:${shortId()}`)
+      customer: data.customer.trim(), due: data.due, dueAt, createdAt: Date.now(), owner: me()
+    }, ownId('order'))
     toast('Order created — it is in the material plan now', 'success')
   },
 
-  /** Produces what an order still needs (free stock first), then reserves it as ready. */
+  /** Produces what an order still needs (free stock first), then signs it ready. */
   async produce (order) {
+    if (!await guard('build')) return
     const item = model.items.get(order.item)
     const missing = Math.max(0, order.qty - model.freeOf(order.item))
     if (missing > EPS) {
@@ -1115,35 +1483,52 @@ const actions = {
       if (plan.short.size) return toast(`${order.number}: missing ${shortText(model, plan.short)} — see Planning`, 'error')
       try { await runBuild(model, plan, order.id) } catch (error) { return toast(error.message, 'error') }
     }
-    const { id, ...value } = order
-    await db.put({ ...value, status: 'ready', readyAt: Date.now() }, id)
+    await db.put({ type: 'ready', order: order.id, at: Date.now(), owner: me() }, ownId('ready', lastPart(order.id)))
     toast(`${order.number}: ${qtyOf(order.qty, item)} ${item?.name} ready to ship`, 'success')
   },
 
+  /** The goods leave stock FIFO, and the shipment is signed by whoever sends it. */
   async ship (order) {
+    if (!await guard('ship')) return
     try {
       const ledger = createLedger(model)
       const cogs = ledger.consume(order.item, order.qty, 'ship', order.id)
       await ledger.flush()
-      const { id, ...value } = order
-      await db.put({ ...value, status: 'shipped', shippedAt: Date.now(), cogs }, id)
+      await db.put({ type: 'shipment', order: order.id, cogs, at: Date.now(), owner: me() }, ownId('shipment', lastPart(order.id)))
       const revenue = order.qty * order.price
       toast(`${order.number} shipped — margin ${pctFmt.format(revenue ? (revenue - cogs) / revenue : 0)}`, 'success')
     } catch (error) { toast(error.message, 'error') }
   },
 
-  async purchase (itemId, qty) {
+  async purchase (itemId, qty, quiet) {
+    if (!quiet && !await guard('purchase')) return
     const item = model.items.get(itemId)
     const home = model.settings.location
     const supplier = model.suppliersOf(itemId).sort((a, b) => haversine(home, a.location) - haversine(home, b.location))[0]
     await db.put({
       type: 'po', number: docNumber('PO'), item: itemId, qty: Math.ceil(qty * 100) / 100, unitCost: item.cost ?? 0,
-      supplier: supplier?.id ?? null, supplierName: supplier?.name ?? null, status: 'ordered', at: Date.now()
-    }, `po:${shortId()}`)
+      supplier: supplier?.id ?? null, supplierName: supplier?.name ?? null, at: Date.now(), owner: me()
+    }, ownId('po'))
     toast(`Ordered ${qtyOf(qty, item)} ${item.name}${supplier ? ` from ${supplier.name}` : ''}`, 'success')
   },
 
+  async purchaseAll (rows) {
+    if (!await guard('purchase')) return
+    for (const row of rows) await actions.purchase(row.item.id, row.net, true)
+  },
+
+  /** A stock count: what someone found on the shelf, beside what the books say. It moves no stock. */
+  async count (itemId) {
+    if (!await guard('count')) return
+    const item = model.items.get(itemId)
+    const data = await openQty({ mode: 'count', title: `Count ${item.name}`, hint: `The books say ${qtyOf(model.stockOf(itemId), item)}. What is on the shelf? The count is signed and kept; it changes no stock.`, qty: Math.max(0, Math.round(model.stockOf(itemId) * 100) / 100) })
+    if (!data) return
+    await db.put({ type: 'count', item: itemId, qty: Number(data.qty), books: model.stockOf(itemId), at: Date.now(), owner: me() }, ownId('count'))
+    toast(`Count of ${item.name} recorded`, 'success')
+  },
+
   async settings () {
+    if (!await guard('catalog')) return
     const current = model.settings
     const data = await openForm($('#settings-modal'), form => {
       for (const [key, value] of Object.entries({ ...current, ...current.location })) if (form.elements[key]) form.elements[key].value = value
@@ -1151,15 +1536,33 @@ const actions = {
     if (!data) return
     await db.put({
       type: 'settings', name: data.name.trim(), laborRate: Number(data.laborRate) || 0, overhead: Number(data.overhead) || 0,
-      city: data.city.trim(), location: { latitude: Number(data.latitude) || 0, longitude: Number(data.longitude) || 0 }
-    }, 'settings')
+      city: data.city.trim(), location: { latitude: Number(data.latitude) || 0, longitude: Number(data.longitude) || 0 }, owner: OWNER
+    }, SETTINGS_ID)
     toast('Workshop saved — costs updated everywhere', 'success')
+  },
+
+  /** A member asks for a trade on its own user node, spreading it so its role stays as decided. */
+  async requestTrade (trade) {
+    if (!await guard('request')) return
+    const id = `user:${me()}`
+    const { result } = await db.get(id)
+    const { priority, ...own } = result?.value ?? {}
+    await db.put({ ...own, requestedRole: trade || null }, id)
+    toast(trade ? `Asked the owner for the ${ROLE_LABEL[trade]} role` : 'Request withdrawn', 'success')
+  },
+
+  /** The owner's signed decision; every peer reads the newest one as the role. */
+  async assign (address, role) {
+    if (!await guard('assignRole')) return
+    await db.sm.assignRole(address, role)
+    toast(`${db.sm.abbrAddr(address)} is now ${ROLE_LABEL[role]}`, 'success')
   }
 }
 
 /** The quantity dialog with an optional live preview. */
 const openQty = ({ mode, title, hint, qty, unitCost, preview }) => openForm($('#qty-modal'), form => {
   form.dataset.mode = mode
+  form.elements.qty.min = mode === 'count' ? '0' : '0.01'
   $('#qty-title').textContent = title
   $('#qty-hint').textContent = hint
   form.elements.qty.value = qty
@@ -1172,7 +1575,7 @@ const openQty = ({ mode, title, hint, qty, unitCost, preview }) => openForm($('#
 
 // ── UI state & navigation ────────────────────────────────────────────────────
 const ui = { view: 'overview', itemId: null, search: '', kinds: new Set(), orderFilter: 'active', orderWindow: 'all', supplierItem: '', radius: 250, graphRoot: 'all' }
-const views = ['overview', 'catalog', 'orders', 'planning', 'suppliers', 'structure']
+const views = ['overview', 'catalog', 'orders', 'planning', 'suppliers', 'structure', 'team']
 
 const go = view => {
   if (!views.includes(view)) view = 'overview'
@@ -1230,8 +1633,13 @@ const renderActive = () => {
   const planBtn = document.querySelector('.nav-btn[data-view="planning"]')
   planBtn.querySelector('.badge-dot')?.remove()
   if (actionable) planBtn.append(h('i', { class: 'badge-dot', 'aria-hidden': 'true' }))
+  renderChip()
+  for (const [el, verb] of [[$('#new-item-btn'), 'catalog'], [$('#settings-btn'), 'catalog']]) {
+    el.disabled = session.active && !allowed(verb)
+    el.title = allowed(verb) ? el.dataset.title : lockTitle(verb)
+  }
   if (editing()) { skippedRepaint = true; return }
-  const render = { overview: renderOverview, catalog: renderCatalog, orders: renderOrders, planning: renderPlanning, suppliers: renderSuppliers, structure: () => graph.update(model) }[ui.view]
+  const render = { overview: renderOverview, catalog: renderCatalog, orders: renderOrders, planning: renderPlanning, suppliers: renderSuppliers, structure: () => graph.update(model), team: renderTeam }[ui.view]
   render?.()
 }
 
@@ -1248,11 +1656,13 @@ const statusPill = status => h('span', { class: `pill ${status}`, text: status }
 const emptyHero = () => h('div', { class: 'hero' }, h('div', { class: 'hero-inner' },
   h('div', { class: 'hero-mark', 'aria-hidden': 'true' }),
   h('p', { class: 'eyebrow', text: 'Workshop ERP · peer to peer' }),
-  h('h2', { text: 'Your workshop is empty' }),
-  h('p', { text: 'Forja keeps bills of materials, stock, orders and costs in a graph that lives on your devices and syncs between them, with no server. Start from a sample workshop or from your first material.' }),
+  h('h2', { text: 'This workshop is empty' }),
+  h('p', { text: allowed('catalog')
+    ? 'dForja keeps bills of materials, stock, orders and costs in a graph that lives on your devices and syncs between them, with no server. Start from a sample workshop or from your first material.'
+    : 'dForja keeps bills of materials, stock, orders and costs in a graph that lives on your devices and syncs between them, with no server. Only the workshop\'s owner sets it up: sign in as the owner, or wait for them here — it appears the moment they do.' }),
   h('div', { class: 'head-actions' },
-    h('button', { class: 'btn primary', onclick: seedWorkshop, text: 'Load sample workshop' }),
-    h('button', { class: 'btn', onclick: () => actions.editItem(), text: 'Add first item' }))))
+    h('button', gate('catalog', { class: 'btn primary', onclick: seedWorkshop, text: 'Load sample workshop' })),
+    h('button', gate('catalog', { class: 'btn', onclick: () => actions.editItem(), text: 'Add first item' })))))
 
 // ── Overview ─────────────────────────────────────────────────────────────────
 const renderOverview = () => {
@@ -1275,7 +1685,7 @@ const renderOverview = () => {
       h('div', {}, h('p', { class: 'eyebrow', text: new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) }), h('h2', { text: m.settings.name })),
       h('div', { class: 'head-actions' },
         h('button', { class: 'btn', onclick: () => go('structure'), text: 'Open 3D structure' }),
-        h('button', { class: 'btn primary', onclick: actions.newOrder, text: 'New order' }))),
+        h('button', gate('sell', { class: 'btn primary', onclick: actions.newOrder, text: 'New order' })))),
     h('div', { class: 'kpis' },
       kpi('Inventory value', money0(m.inventoryValue), `FIFO over ${m.lots.length} lots`, null, 0),
       kpi('Open orders', String(open.length), `${money0(openValue)} to invoice`, null, 1),
@@ -1307,6 +1717,7 @@ const renderOverview = () => {
         ? h('ul', { class: 'rows' }, moves.map(move => h('li', {},
           h('span', { class: `pill ${move.dir === 'in' ? 'received' : 'ordered'}`, text: move.dir === 'in' ? 'in' : move.reason ?? 'out' }),
           h('span', { class: 'grow', text: `${qtyOf(move.qty, m.items.get(move.item))} ${m.items.get(move.item)?.name ?? '—'}` }),
+          signedBy(move.author),
           h('span', { class: 'end mono', text: fmtDate(move.at) }))))
         : emptyNote('No movements yet.'), { i: 3 }))
   )
@@ -1327,11 +1738,12 @@ const renderCatalogList = async () => {
   const results = await query(options)
   if (token !== catalogToken) return
   const m = model
+  const items = results.filter(({ id }) => m.items.has(id))
   $('#kind-chips').replaceChildren(...KINDS.map(kind => h('button', {
     class: 'chip', 'aria-pressed': String(ui.kinds.has(kind)), text: KIND_PLURAL[kind],
     onclick: () => { ui.kinds.has(kind) ? ui.kinds.delete(kind) : ui.kinds.add(kind); renderCatalogList() }
   })))
-  $('#item-list').replaceChildren(...(results.length ? results.map(({ id, value }) => {
+  $('#item-list').replaceChildren(...(items.length ? items.map(({ id, value }) => {
     const free = m.freeOf(id), low = m.lowOf(id)
     return h('li', {}, h('button', {
       'aria-current': String(ui.itemId === id), onclick: () => { ui.itemId = id; enter($('#view-catalog')); renderCatalog() }
@@ -1363,8 +1775,12 @@ const renderItemDetail = async item => {
   const lotsQuery = { query: { type: 'lot', item: id }, field: 'at', order: 'asc' }
   const edgeQuery = { query: { id, $edge: { type: 'item' } }, field: 'name' }
   const usedQuery = { query: { type: 'bom', child: id } }
-  const [lots, descendants, usedIn] = await Promise.all([query(lotsQuery), lines.length ? query(edgeQuery) : [], query(usedQuery)])
+  const [allLots, descendants, usedIn] = await Promise.all([query(lotsQuery), lines.length ? query(edgeQuery) : [], query(usedQuery)])
   if (token !== detailToken || ui.view !== 'catalog') return
+  const honouredLots = new Map(m.lots.map(lot => [lot.id, lot]))
+  const lots = allLots.filter(({ id: lotId }) => honouredLots.has(lotId))
+  const count = m.counts.get(id)
+  const editable = allowed('catalog')
 
   const leftOf = new Map((m.lotsBy.get(id) ?? []).map(lot => [lot.id, lot.left]))
   const raw = explode(m, id)
@@ -1380,14 +1796,17 @@ const renderItemDetail = async item => {
     h('header', { class: 'view-head' },
       h('div', {}, h('p', { class: `eyebrow k-${item.kind}`, text: `${KIND_LABEL[item.kind]} · ${item.sku}` }), h('h2', { text: item.name })),
       h('div', { class: 'head-actions' },
-        made && lines.length ? h('button', { class: 'btn primary', onclick: () => actions.build(id), text: 'Build…' }) : null,
-        h('button', { class: `btn ${made && lines.length ? '' : 'primary'}`, onclick: () => actions.receive(id), text: 'Receive…' }),
-        h('button', { class: 'btn', onclick: () => actions.editItem(id), text: 'Edit' }),
-        h('button', { class: 'btn danger', onclick: () => actions.deleteItem(id), text: 'Delete' }))),
+        made && lines.length ? h('button', gate('build', { class: 'btn primary', onclick: () => actions.build(id), text: 'Build…' })) : null,
+        h('button', gate('receive', { class: `btn ${made && lines.length ? '' : 'primary'}`, onclick: () => actions.receive(id), text: 'Receive…' })),
+        h('button', gate('count', { class: 'btn', onclick: () => actions.count(id), text: 'Count…' })),
+        h('button', gate('catalog', { class: 'btn', onclick: () => actions.editItem(id), text: 'Edit' })),
+        h('button', gate('catalog', { class: 'btn danger', onclick: () => actions.deleteItem(id), text: 'Delete' })))),
     h('div', { class: 'facts' },
       h('div', { class: 'fact' }, h('b', { text: money(cost.total) }), h('span', { text: `standard cost / ${item.unit}` })),
       h('div', { class: 'fact' }, h('b', { class: m.lowOf(id) ? 'k-raw' : '', text: num(m.freeOf(id)) }), h('span', { text: `${item.unit} free${m.reservedOf(id) ? ` · ${num(m.reservedOf(id))} reserved` : ''}` })),
-      h('div', { class: 'fact' }, h('b', { text: num(m.ropOf(id)) }), h('span', { text: `reorder point · ${num(m.dailyOf(id))}/day` })),
+      count
+        ? h('div', { class: 'fact', title: `Counted by ${count.author}` }, h('b', { class: Math.abs(count.qty - count.books) > EPS ? 'k-raw' : '', text: `${num(count.qty)}` }), h('span', { text: `counted ${fmtDate(count.at)} · books said ${num(count.books)}` }))
+        : h('div', { class: 'fact' }, h('b', { text: num(m.ropOf(id)) }), h('span', { text: `reorder point · ${num(m.dailyOf(id))}/day` })),
       item.kind === 'product'
         ? h('div', { class: 'fact' }, h('b', { text: item.price ? pctFmt.format((item.price - cost.total) / item.price) : '—' }), h('span', { text: `margin at ${money0(item.price)}` }))
         : h('div', { class: 'fact' }, h('b', { text: String(m.parents.get(id)?.length ?? 0) }), h('span', { text: 'structures use it' }))),
@@ -1399,13 +1818,13 @@ const renderItemDetail = async item => {
             const child = m.items.get(line.child), unit = m.costOf(line.child).total
             return h('tr', {},
               h('td', {}, itemLink(child)),
-              h('td', { class: 'r' }, h('input', { type: 'number', min: '0.001', step: 'any', value: line.qty, 'data-live': true, 'aria-label': `Quantity of ${child.name}`, onchange: event => actions.setLineQty(line, Number(event.target.value)) })),
+              h('td', { class: 'r' }, h('input', { type: 'number', min: '0.001', step: 'any', value: line.qty, 'data-live': true, disabled: !editable, title: editable ? null : lockTitle('catalog'), 'aria-label': `Quantity of ${child.name}`, onchange: event => actions.setLineQty(line, Number(event.target.value)) })),
               h('td', { class: 'r', text: money(unit) }),
               h('td', { class: 'r', text: money(unit * line.qty) }),
-              h('td', { class: 'r' }, h('button', { class: 'icon-btn', title: 'Remove component', 'aria-label': `Remove ${child.name}`, onclick: () => actions.unlinkLine(line), text: '×' })))
+              h('td', { class: 'r' }, h('button', gate('catalog', { class: 'icon-btn', title: 'Remove component', 'aria-label': `Remove ${child.name}`, onclick: () => actions.unlinkLine(line), text: '×' }))))
           })))) : emptyNote('No components yet — this item is made from nothing.'),
         h('form', { class: 'add-row', onsubmit: event => { event.preventDefault(); actions.addLine(id, childSelect.value, Number(childQty.value)) } },
-          childSelect, childQty, h('button', { class: 'btn', type: 'submit', text: 'Add' })),
+          childSelect, childQty, h('button', gate('catalog', { class: 'btn', type: 'submit', text: 'Add' }))),
         peek({ query: { id: '<component>', $edge: { id } } }, 'Loop check with $edge')), { i: 0 }) : null,
       panel('Cost', h('div', {},
         h('div', { class: 'split', role: 'img', 'aria-label': `Material ${money(cost.material)}, labour ${money(cost.labor)}` },
@@ -1421,9 +1840,9 @@ const renderItemDetail = async item => {
         descendants.length ? h('p', { class: 'muted', text: `${descendants.length} distinct items below it in the graph.` }) : null,
         descendants.length ? peek(edgeQuery, 'Everything below it, with $edge') : null), { i: 1 }),
       panel('Lots · oldest first', lots.length ? h('div', { class: 'table-wrap' }, h('table', {},
-        h('thead', {}, h('tr', {}, h('th', { text: 'Received' }), h('th', { text: 'Source' }), h('th', { class: 'r', text: 'Qty' }), h('th', { class: 'r', text: 'Left' }), h('th', { class: 'r', text: 'Unit cost' }))),
+        h('thead', {}, h('tr', {}, h('th', { text: 'Received' }), h('th', { text: 'Source' }), h('th', { text: 'Signed by' }), h('th', { class: 'r', text: 'Qty' }), h('th', { class: 'r', text: 'Left' }), h('th', { class: 'r', text: 'Unit cost' }))),
         h('tbody', {}, lots.map(({ id: lotId, value }) => h('tr', {},
-          h('td', { class: 'mono', text: fmtDate(value.at) }), h('td', { class: 'muted', text: value.source }),
+          h('td', { class: 'mono', text: fmtDate(value.at) }), h('td', { class: 'muted', text: value.source }), h('td', {}, signedBy(honouredLots.get(lotId).author)),
           h('td', { class: 'r', text: num(value.qty) }), h('td', { class: 'r', text: num(leftOf.get(lotId) ?? 0) }), h('td', { class: 'r', text: money(value.unitCost) }))))),
         peek(lotsQuery)) : emptyNote('No stock received yet.'), { i: 2 }),
       panel('Used in', usedIn.length ? h('ul', { class: 'rows' }, usedIn.map(({ value }) => h('li', {},
@@ -1439,8 +1858,10 @@ $('#new-item-btn').addEventListener('click', () => actions.editItem())
 const ORDER_FILTERS = { active: ['open', 'ready'], open: ['open'], ready: ['ready'], shipped: ['shipped'], all: ['open', 'ready', 'shipped'] }
 const ORDER_WINDOWS = { all: 'Any date', late: 'Late', week: 'Next 7 days', month: 'Next 30 days' }
 let ordersToken = 0
+/** A status is derived from signed events, so the query asks for the orders that have it, by id. */
 const ordersQuery = () => {
-  const filter = { type: 'order', status: { $in: ORDER_FILTERS[ui.orderFilter] } }
+  const statuses = ORDER_FILTERS[ui.orderFilter]
+  const filter = { type: 'order', id: { $in: model.orders.filter(order => statuses.includes(order.status)).map(order => order.id) } }
   const today = startOfDay(Date.now())
   if (ui.orderWindow === 'late') filter.dueAt = { $lt: today }
   if (ui.orderWindow === 'week') filter.dueAt = { $between: [today, today + 8 * DAY] }
@@ -1453,21 +1874,23 @@ const renderOrders = async () => {
   const results = await query(options)
   if (token !== ordersToken || ui.view !== 'orders') return
   const m = model
+  const orderOf = new Map(m.orders.map(order => [order.id, order]))
   const chip = (group, key, label) => h('button', {
     class: 'chip', 'aria-pressed': String(ui[group] === key), text: label, onclick: () => { ui[group] = key; renderOrders() }
   })
-  const total = results.reduce((sum, { value }) => sum + value.qty * value.price, 0)
+  const rows = results.map(({ id }) => orderOf.get(id)).filter(Boolean)
+  const total = rows.reduce((sum, order) => sum + order.qty * order.price, 0)
   $('#view-orders').replaceChildren(
     h('header', { class: 'view-head' },
       h('div', {}, h('p', { class: 'eyebrow', text: 'Sales' }), h('h2', { text: 'Customer orders' })),
-      h('div', { class: 'head-actions' }, h('button', { class: 'btn primary', onclick: actions.newOrder, text: 'New order' }))),
+      h('div', { class: 'head-actions' }, h('button', gate('sell', { class: 'btn primary', onclick: actions.newOrder, text: 'New order' })))),
     h('div', { class: 'stack' },
       h('div', { class: 'chips' }, Object.keys(ORDER_FILTERS).map(key => chip('orderFilter', key, key[0].toUpperCase() + key.slice(1)))),
       h('div', { class: 'chips' }, Object.entries(ORDER_WINDOWS).map(([key, label]) => chip('orderWindow', key, label))),
-      panel(`${results.length} orders · ${money0(total)}`, results.length ? h('div', { class: 'table-wrap' }, h('table', {},
+      panel(`${rows.length} orders · ${money0(total)}`, rows.length ? h('div', { class: 'table-wrap' }, h('table', {},
         h('thead', {}, h('tr', {}, ['Order', 'Customer', 'Product', 'Qty', 'Due', 'Value', 'Status', 'Margin', ''].map((label, i) => h('th', { class: [3, 5, 7].includes(i) ? 'r' : '', text: label })))),
-        h('tbody', {}, results.map(({ id, value }) => {
-          const order = { ...value, id }, item = m.items.get(order.item)
+        h('tbody', {}, rows.map(order => {
+          const item = m.items.get(order.item)
           const revenue = order.qty * order.price
           const late = order.status !== 'shipped' && order.dueAt < startOfDay(Date.now())
           const margin = order.status === 'shipped' && revenue ? (revenue - (order.cogs ?? 0)) / revenue
@@ -1479,11 +1902,11 @@ const renderOrders = async () => {
             h('td', { class: 'r', text: num(order.qty) }),
             h('td', { class: late ? 'late' : '', text: `${fmtDate(order.dueAt)} · ${order.status === 'shipped' ? 'done' : relDays(order.dueAt)}` }),
             h('td', { class: 'r', text: money0(revenue) }),
-            h('td', {}, statusPill(order.status)),
+            h('td', { title: [`taken by ${order.author}`, order.readyBy && `made ready by ${order.readyBy}`, order.shippedBy && `shipped by ${order.shippedBy}`].filter(Boolean).join('\n') }, statusPill(order.status)),
             h('td', { class: 'r', title: order.status === 'shipped' ? 'Actual, FIFO' : 'Expected, standard cost', text: margin == null ? '—' : pctFmt.format(margin) }),
             h('td', { class: 'r' },
-              order.status === 'open' ? h('button', { class: 'btn small', onclick: () => actions.produce(order), text: 'Produce' }) : null,
-              order.status === 'ready' ? h('button', { class: 'btn small primary', onclick: () => actions.ship(order), text: 'Ship' }) : null))
+              order.status === 'open' ? h('button', gate('build', { class: 'btn small', onclick: () => actions.produce(order), text: 'Produce' })) : null,
+              order.status === 'ready' ? h('button', gate('ship', { class: 'btn small primary', onclick: () => actions.ship(order), text: 'Ship' })) : null))
         })))) : emptyNote('No orders here.')),
       peek(options))
   )
@@ -1500,7 +1923,7 @@ const renderPlanning = () => {
     h('header', { class: 'view-head' },
       h('div', {}, h('p', { class: 'eyebrow', text: 'Material requirements' }), h('h2', { text: 'What to build and buy' })),
       h('div', { class: 'head-actions' },
-        h('button', { class: 'btn primary', disabled: !buys.length, onclick: async () => { for (const row of buys) await actions.purchase(row.item.id, row.net) }, text: `Order all materials (${buys.length})` }))),
+        h('button', gate('purchase', { class: 'btn primary', disabled: !buys.length, onclick: () => actions.purchaseAll(buys), text: `Order all materials (${buys.length})` })))),
     h('div', { class: 'stack' },
       panel('Plan from open orders', rows.length ? h('div', { class: 'table-wrap' }, h('table', {},
         h('thead', {}, h('tr', {}, ['Item', 'Level', 'Gross', 'Free', 'On order', 'Net', ''].map((label, i) => h('th', { class: i ? 'r' : '', text: label })))),
@@ -1512,19 +1935,82 @@ const renderPlanning = () => {
           h('td', { class: 'r', text: row.onOrder ? num(row.onOrder) : '—' }),
           h('td', { class: 'r' }, row.net > EPS ? h('b', { text: qtyOf(row.net, row.item) }) : '—'),
           h('td', { class: 'r' },
-            row.action === 'build' ? h('button', { class: 'btn small', onclick: () => actions.build(row.item.id), text: 'Build…' }) : null,
-            row.action === 'buy' ? h('button', { class: 'btn small primary', onclick: () => actions.purchase(row.item.id, row.net), text: 'Order' }) : null,
+            row.action === 'build' ? h('button', gate('build', { class: 'btn small', onclick: () => actions.build(row.item.id), text: 'Build…' })) : null,
+            row.action === 'buy' ? h('button', gate('purchase', { class: 'btn small primary', onclick: () => actions.purchase(row.item.id, row.net), text: 'Order' })) : null,
             row.action === 'covered' ? statusPill('covered') : null)))))) : emptyNote('No open orders: nothing to plan.'), { i: 0 }),
       h('div', { class: 'grid-2' },
         panel('Purchase orders', pos.length ? h('ul', { class: 'rows' }, pos.slice(0, 12).map(po => h('li', {},
           statusPill(po.status),
           h('span', { class: 'grow', text: `${po.number} · ${qtyOf(po.qty, m.items.get(po.item))} ${m.items.get(po.item)?.name ?? '—'}${po.supplierName ? ` · ${po.supplierName}` : ''}` }),
-          po.status === 'ordered' ? h('button', { class: 'btn small', onclick: () => actions.receive(po.item, po), text: 'Receive…' }) : h('span', { class: 'end mono', text: fmtDate(po.receivedAt ?? po.at) })))) : emptyNote('No purchase orders.'), { i: 1 }),
+          po.status === 'ordered' ? h('button', gate('receive', { class: 'btn small', onclick: () => actions.receive(po.item, po), text: 'Receive…' })) : h('span', { class: 'end mono', title: `received by ${po.receivedBy}`, text: fmtDate(po.receivedAt ?? po.at) })))) : emptyNote('No purchase orders.'), { i: 1 }),
         panel('Below reorder point', low.length ? h('ul', { class: 'rows' }, low.map(item => h('li', {},
           itemLink(item),
           h('span', { class: 'end num muted', text: `${qtyOf(m.freeOf(item.id), item)} free · point ${num(m.ropOf(item.id))}` }),
-          h('button', { class: 'btn small', onclick: () => actions.purchase(item.id, Math.max(m.ropOf(item.id) * 2 - m.freeOf(item.id), 1)), text: 'Restock' })))) : emptyNote('Every material is above its reorder point.'), { i: 2 })))
+          h('button', gate('purchase', { class: 'btn small', onclick: () => actions.purchase(item.id, Math.max(m.ropOf(item.id) * 2 - m.freeOf(item.id), 1)), text: 'Restock' }))))) : emptyNote('Every material is above its reorder point.'), { i: 2 })))
   )
+}
+
+// ── Team: the constitution, the governance engine, and who holds what ────────
+const RUNGS = [
+  ['guest', 'Reads the whole workshop: stock, orders, costs, the 3D structure.', 'any new identity'],
+  ['user', 'Counts stock and asks for a trade. Writes nothing the books count.', 'after 8 s · governance'],
+  ['operator', 'Builds and receives goods: signs lots, issues, orders made ready.', 'signed by the owner'],
+  ['sales', 'Takes customer orders and ships them.', 'signed by the owner'],
+  ['superadmin', 'Catalog, costs, suppliers, purchases — and every role.', 'the constitution']
+]
+const TRADES = ['operator', 'sales']
+/** Revoking keeps a trade's history and takes its pen: the role's `former-` twin. */
+const revokedOf = role => ROLES[`former-${role}`] ? `former-${role}` : role
+
+const renderTeam = () => {
+  const m = model, el = $('#view-team'), mine = myRole()
+  const engineOn = session.active && sameAddress(session.address, OWNER)
+  const people = m.users.toSorted((a, b) => (sameAddress(b.address, OWNER) - sameAddress(a.address, OWNER)) || roleName(a.role).localeCompare(roleName(b.role)))
+  const requestSelect = h('select', { class: 'member-row', 'aria-label': 'Trade to ask for', 'data-live': true, disabled: !allowed('request'), title: allowed('request') ? null : lockTitle('request') },
+    h('option', { value: '', text: 'No trade' }), TRADES.map(trade => h('option', { value: trade, text: roleName(trade) })))
+  const myNode = m.users.find(user => sameAddress(user.address, session.address))
+  requestSelect.value = myNode?.requestedRole ?? ''
+  el.replaceChildren(
+    h('header', { class: 'view-head' },
+      h('div', {}, h('p', { class: 'eyebrow', text: 'Roles & governance' }), h('h2', { text: 'Who may sign what' }))),
+    h('div', { class: 'stack' },
+      panel('The ladder', h('div', { class: 'ladder' }, RUNGS.map(([role, text, how]) => h('div', { class: `rung ${role === mine || (role === 'user' && mine.startsWith('former')) ? 'me' : ''}`, 'data-role': role },
+        roleTag(role), h('p', { text }), h('small', { text: how })))), { i: 0 }),
+      h('div', { class: 'grid-2' },
+        panel('Governance engine', h('div', { class: 'stack' },
+          h('p', { class: `engine ${engineOn ? 'on' : ''}`, 'data-engine': engineOn ? 'on' : 'off', text: engineOn
+            ? 'Running in this window — every promotion is signed here, with the owner\'s key.'
+            : 'Waiting for the owner\'s window — until one is open, nobody is promoted.' }),
+          h('p', { class: 'muted', text: 'A newcomer becomes a member once the engine has watched its identity, unchanged, for 8 seconds: time is the one condition no modified client can forge. Trades are not earned by rules — whatever a user writes on its own node is self-declared — so the owner signs them, and no rule ever overwrites that.' }),
+          peek({ governanceRules: GOVERNANCE_RULES }, 'The rules')), { i: 1 }),
+        panel('You', session.active ? h('div', { class: 'stack' },
+          h('ul', { class: 'rows' },
+            h('li', {}, h('span', { class: 'grow mono', text: session.address }), roleTag(mine)),
+            mine === 'superadmin' ? null : h('li', {}, h('span', { class: 'grow', text: 'Ask the owner for a trade' }), requestSelect,
+              h('button', gate('request', { class: 'btn small', onclick: () => actions.requestTrade(requestSelect.value), text: 'Ask' })))),
+          h('p', { class: 'muted', text: m.refused
+            ? `${m.refused} facts in this replica are not counted: their authors' roles do not carry them.`
+            : 'Every fact in this replica was signed by someone whose role carries it.' }))
+          : h('div', { class: 'stack' }, emptyNote('You are looking around as a guest.'), h('button', { class: 'btn primary', onclick: openDoor, text: 'Sign in' })), { i: 2 })),
+      panel(`People · ${people.length}`, h('ul', { class: 'rows' }, people.map(person => {
+        const isOwner = sameAddress(person.address, OWNER), you = sameAddress(person.address, session.address)
+        const roleSelect = h('select', { class: 'member-row', 'aria-label': `Role of ${person.address}`, 'data-live': true },
+          h('option', { value: '', text: 'Set role…' }),
+          ['user', ...TRADES].filter(role => role !== person.role).map(role => h('option', { value: role, text: roleName(role) })),
+          ROLES[`former-${person.role}`] ? h('option', { value: revokedOf(person.role), text: 'Revoke' }) : null)
+        roleSelect.addEventListener('change', () => roleSelect.value && actions.assign(person.address, roleSelect.value))
+        return h('li', { 'data-person': person.address },
+          h('span', { class: 'grow' }, h('span', { class: 'mono', title: person.address, text: `${db.sm.abbrAddr(person.address)}${you ? ' · you' : ''}` })),
+          person.requestedRole && !isOwner && person.role !== person.requestedRole
+            ? h('span', { class: 'muted', text: `asks for ${roleName(person.requestedRole)}` }) : null,
+          roleTag(person.role),
+          !isOwner && allowed('assignRole') && person.requestedRole && TRADES.includes(person.requestedRole) && person.role !== person.requestedRole
+            ? h('button', { class: 'btn small primary', onclick: () => actions.assign(person.address, person.requestedRole), text: `Make ${roleName(person.requestedRole)}` }) : null,
+          !isOwner && allowed('assignRole') ? roleSelect : null)
+      })), { i: 3 }),
+      panel('The constitution', h('div', { class: 'stack' },
+        h('p', { class: 'muted', text: 'The same on every device, shipped in this file — never read from the graph or the link. The engine enforces write, link and delete; the workshop\'s own verbs decide which signed facts the books count.' }),
+        peek({ superAdmins: [OWNER], customRoles: ROLES }, 'Roles and their verbs')), { i: 4 })))
 }
 
 // ── Suppliers: $near around the workshop ─────────────────────────────────────
@@ -1556,7 +2042,9 @@ const renderSuppliers = async () => {
   const filter = { type: 'supplier', location: { $near: { latitude: home.latitude, longitude: home.longitude, radius: ui.radius } } }
   if (ui.supplierItem) filter.supplies = { $in: [ui.supplierItem] }
   const options = { query: filter, field: 'name' }
-  const results = (await query(options)).map(({ id, value }) => ({ ...value, id, km: haversine(home, value.location) })).sort((a, b) => a.km - b.km)
+  const honouredSuppliers = new Set(m.suppliers.map(sup => sup.id))
+  const results = (await query(options)).filter(({ id }) => honouredSuppliers.has(id))
+    .map(({ id, value }) => ({ ...value, id, km: haversine(home, value.location) })).sort((a, b) => a.km - b.km)
   if (token !== suppliersToken || ui.view !== 'suppliers') return
   const shell = suppliersUi()
 
@@ -2169,9 +2657,10 @@ const createGraph = () => {
 }
 const graph = createGraph()
 
-// ── Sample workshop: fixed ids, so two devices seeding at once converge ──────
+// ── Sample workshop: fixed ids under the owner's address, so two devices seeding at once converge ──
 const seedWorkshop = async () => {
-  if (store.has('settings') && [...store.values()].some(v => v?.type === 'item')) return toast('This workshop already has data', 'warning')
+  if (!await guard('catalog')) return
+  if (store.has(SETTINGS_ID) && model?.items.size) return toast('This workshop already has data', 'warning')
   toast('Building the sample workshop…')
   const now = Date.now()
   const settings = { type: 'settings', name: 'Forja Works', laborRate: 32, overhead: 35, city: 'Madrid', location: { latitude: 40.4168, longitude: -3.7038 } }
@@ -2206,26 +2695,29 @@ const seedWorkshop = async () => {
     ['studio', 'product', 'Standing desk Arc Studio', 'FG-STUDIO', 30, [['frame', 1], ['drive', 1], ['top', 1], ['drawer', 2], ['screw', 12]], 0, 1190],
     ['anvil', 'product', 'Workbench Anvil', 'FG-ANVIL', 45, [['leg', 4], ['foot', 4], ['crossbar', 2], ['top', 1], ['screw', 24]], 0, 760]
   ]
-  const key = k => `item:sample-${k}`
-  const writes = [db.put(settings, 'settings')]
+  /** Every sample node lives under the owner's address and names its owner. */
+  const at = (kind, k) => `${OWNER}:${kind}:sample-${k}`
+  const key = k => at('item', k)
+  const put = (value, id) => db.put({ ...value, owner: OWNER }, id)
+  const writes = [put(settings, SETTINGS_ID)]
   const cost = new Map(raws.map(r => [r[0], r[4]]))
   for (const [k, , , , labor, parts] of made) cost.set(k, parts.reduce((sum, [c, q]) => sum + q * cost.get(c), 0) + labor * perMinute)
 
   for (const [k, name, sku, unit, price, leadDays, open, recent, used, reorder = 0] of raws) {
-    writes.push(db.put({ type: 'item', kind: 'raw', name, sku, unit, cost: price, leadDays, reorder, labor: 0, price: 0 }, key(k)))
-    writes.push(db.put({ type: 'lot', item: key(k), qty: open, unitCost: Math.round(price * 0.94 * 1000) / 1000, source: 'opening', at: now - 45 * DAY }, `lot:sample-${k}-1`))
-    if (recent) writes.push(db.put({ type: 'lot', item: key(k), qty: recent, unitCost: Math.round(price * 1.04 * 1000) / 1000, source: 'purchase', at: now - 12 * DAY }, `lot:sample-${k}-2`))
-    ;[26, 19, 11, 4].forEach((ago, i) => writes.push(db.put({
-      type: 'issue', item: key(k), lot: `lot:sample-${k}-1`, qty: Math.round((used / 4) * 100) / 100, unitCost: Math.round(price * 0.94 * 1000) / 1000, reason: 'build', ref: 'history', at: now - ago * DAY
-    }, `issue:sample-${k}-${i}`)))
+    writes.push(put({ type: 'item', kind: 'raw', name, sku, unit, cost: price, leadDays, reorder, labor: 0, price: 0 }, key(k)))
+    writes.push(put({ type: 'lot', item: key(k), qty: open, unitCost: Math.round(price * 0.94 * 1000) / 1000, source: 'opening', at: now - 45 * DAY }, at('lot', `${k}-1`)))
+    if (recent) writes.push(put({ type: 'lot', item: key(k), qty: recent, unitCost: Math.round(price * 1.04 * 1000) / 1000, source: 'purchase', at: now - 12 * DAY }, at('lot', `${k}-2`)))
+    ;[26, 19, 11, 4].forEach((ago, i) => writes.push(put({
+      type: 'issue', item: key(k), lot: at('lot', `${k}-1`), qty: Math.round((used / 4) * 100) / 100, unitCost: Math.round(price * 0.94 * 1000) / 1000, reason: 'build', ref: 'history', at: now - ago * DAY
+    }, at('issue', `${k}-${i}`))))
   }
   const links = []
   for (const [k, kind, name, sku, labor, parts, stock, price = 0] of made) {
-    writes.push(db.put({ type: 'item', kind, name, sku, unit: 'pcs', labor, price, cost: 0, reorder: 0 }, key(k)))
-    if (stock) writes.push(db.put({ type: 'lot', item: key(k), qty: stock, unitCost: Math.round(cost.get(k) * 100) / 100, source: 'build', at: now - 9 * DAY }, `lot:sample-${k}-1`))
+    writes.push(put({ type: 'item', kind, name, sku, unit: 'pcs', labor, price, cost: 0, reorder: 0 }, key(k)))
+    if (stock) writes.push(put({ type: 'lot', item: key(k), qty: stock, unitCost: Math.round(cost.get(k) * 100) / 100, source: 'build', at: now - 9 * DAY }, at('lot', `${k}-1`)))
     for (const [child, qty] of parts) {
-      const id = `bom:${key(k)}>${key(child)}`
-      writes.push(db.put({ type: 'bom', parent: key(k), child: key(child), qty }, id))
+      const id = `${OWNER}:bom:sample-${k}>sample-${child}`
+      writes.push(put({ type: 'bom', parent: key(k), child: key(child), qty }, id))
       links.push([key(k), id], [id, key(child)])
     }
   }
@@ -2240,7 +2732,7 @@ const seedWorkshop = async () => {
     ['sur', 'Southern Components', 'Seville', 37.3891, -5.9845, ['actuator', 'slides', 'felt'], 9]
   ]
   for (const [k, name, city, latitude, longitude, supplies, leadDays] of suppliers)
-    writes.push(db.put({ type: 'supplier', name, city, location: { latitude, longitude }, supplies: supplies.map(key), leadDays }, `supplier:sample-${k}`))
+    writes.push(put({ type: 'supplier', name, city, location: { latitude, longitude }, supplies: supplies.map(key), leadDays }, at('supplier', k)))
   const day = ago => now + ago * DAY
   const orders = [
     ['so1', 'SO-1041', 'arc', 4, 890, 'Northbridge Studio', 5, 'open'],
@@ -2252,13 +2744,13 @@ const seedWorkshop = async () => {
   ]
   for (const [k, number, item, qty, price, customer, due, status] of orders) {
     const dueAt = startOfDay(day(due)) + 12 * 36e5
-    writes.push(db.put({
-      type: 'order', number, item: key(item), qty, price, customer, due: isoDay(dueAt), dueAt, status, createdAt: day(due - 14),
-      ...(status === 'shipped' ? { shippedAt: day(due - 1), cogs: Math.round(cost.get(item) * qty * 1.03 * 100) / 100 } : {}),
-      ...(status === 'ready' ? { readyAt: day(-1) } : {})
-    }, `order:sample-${k}`))
+    const id = at('order', k)
+    writes.push(put({ type: 'order', number, item: key(item), qty, price, customer, due: isoDay(dueAt), dueAt, createdAt: day(due - 14) }, id))
+    // Its status is what its signed events say
+    if (status !== 'open') writes.push(put({ type: 'ready', order: id, at: day(Math.min(-1, due - 2)) }, at('ready', k)))
+    if (status === 'shipped') writes.push(put({ type: 'shipment', order: id, cogs: Math.round(cost.get(item) * qty * 1.03 * 100) / 100, at: day(due - 1) }, at('shipment', k)))
   }
-  writes.push(db.put({ type: 'po', number: 'PO-2201', item: key('tube'), qty: 40, unitCost: 6.2, supplier: 'supplier:sample-aceros', supplierName: 'Central Steel Supply', status: 'ordered', at: day(-1) }, 'po:sample-1'))
+  writes.push(put({ type: 'po', number: 'PO-2201', item: key('tube'), qty: 40, unitCost: 6.2, supplier: at('supplier', 'aceros'), supplierName: 'Central Steel Supply', at: day(-1) }, at('po', '1')))
   await Promise.all(writes)
   await Promise.all(links.map(([a, b]) => db.link(a, b)))
   toast('Sample workshop ready', 'success')
@@ -2283,6 +2775,17 @@ const updatePresence = () => {
 db.room?.on('peer:join', updatePresence)
 db.room?.on('peer:leave', updatePresence)
 updatePresence()
+
+// The session callback owns the whole session UI; registered last, once everything it draws exists.
+db.sm.setSecurityStateChangeCallback(state => {
+  session.active = state.isActive
+  session.address = state.isActive ? state.activeAddress : null
+  renderDoor(state)
+  renderChip()
+  markDirty()
+  if (state.isActive) return door.modal.close()
+  if (!door.modal.open) door.modal.showModal()   // signed out is the door's state
+})
 
 window.forja = { db, get model () { return model }, graph, seedWorkshop, planBuild: (id, qty) => planBuild(model, id, qty) }
 go(location.hash.slice(1) || 'overview')
