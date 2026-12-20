@@ -296,6 +296,12 @@ pnpm install && pnpm test
   a trade, checks a third peer reads the same role, runs the tampered client,
   revokes, and opens two devices from nothing to check they read the same books.
 
+## What comes next
+
+dForja has the functional scope of a demonstration. What a real workshop would
+still need — invoicing, accounting, taxes, warehouses, reports — and the limits
+that come from having no server are listed in [ROADMAP.md](ROADMAP.md).
+
 ## Built with
 
 [GenosDB](https://github.com/estebanrfp/gdb), a peer-to-peer graph database for
