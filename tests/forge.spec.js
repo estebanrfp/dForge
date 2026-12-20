@@ -64,8 +64,8 @@ test('a workshop: plan, stock, orders, suppliers, 3D, and a second device in rea
 
   // 3D: WebGPU on, the whole graph laid out
   await nav(a, 'structure')
-  await a.waitForFunction(() => window.forja.graph.state.gpu && window.forja.graph.state.nodes === 24)
-  expect((await a.evaluate(() => window.forja.graph.state)).edges).toBe(38)
+  await a.waitForFunction(() => window.forge.graph.state.gpu && window.forge.graph.state.nodes === 24)
+  expect((await a.evaluate(() => window.forge.graph.state)).edges).toBe(38)
 
   // The owner's second device, with its own storage: it catches up, then writes, and A sees it live
   await nav(a, 'overview')
@@ -90,7 +90,7 @@ test('without WebGPU the structure is a tree', async ({ browser }) => {
   await page.goto(`./?room=${room}-tree&gpu=0#structure`)
   await page.locator('#identity-modal').getByRole('button', { name: OWNER.button }).click()
   await expect(roleOf(page)).toHaveText('owner')
-  await page.evaluate(() => window.forja.seedWorkshop())
+  await page.evaluate(() => window.forge.seedWorkshop())
   await expect(page.locator('#tree .node', { hasText: 'Workbench Anvil' })).toBeVisible()
   expect(await page.locator('#tree .node').count()).toBeGreaterThan(40)
   await expect(page.locator('#stage-hint')).toContainText('WebGPU is not available')

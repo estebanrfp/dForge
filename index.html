@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>dForja — a workshop ERP on GenosDB</title>
+<title>dForge — a workshop ERP on GenosDB</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23b18cff'/%3E%3Cstop offset='1' stop-color='%232ee6c5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='%230b0d11'/%3E%3Cpath d='M9 22l7-12 7 12z' fill='none' stroke='url(%23g)' stroke-width='2.6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 :root {
@@ -475,7 +475,7 @@ select.member-row { width: auto; min-height: 28px; padding: 0 var(--space-2); fo
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true"></span>
-      <h1>dForja</h1>
+      <h1>dForge</h1>
       <span class="brand-sub" id="workshop-name"></span>
     </div>
     <div class="session">
@@ -582,7 +582,7 @@ select.member-row { width: auto; min-height: 28px; padding: 0 var(--space-2); fo
      Demo only: the three one-click identities are the ecosystem's public, throwaway ones (§4.5).
      A real workshop ships no mnemonic: it sets SUPERADMIN to the owner's address at build time. -->
 <dialog id="identity-modal">
-  <h2 class="modal-title">dForja</h2>
+  <h2 class="modal-title">dForge</h2>
   <p class="modal-hint" id="door-hint"></p>
   <dl class="identity-facts" id="identity-facts" hidden>
     <dt>address</dt>
@@ -716,7 +716,7 @@ select.member-row { width: auto; min-height: 28px; padding: 0 var(--space-2); fo
 
 <script type="module">
 /*
- * Forja — a workshop ERP on GenosDB, in one file.
+ * Forge — a workshop ERP on GenosDB, in one file.
  *
  * GenosDB methods demonstrated:
  *   gdb(room, { rtc: true })          one room per workshop (?room=), every device a full replica
@@ -804,11 +804,11 @@ const GOVERNANCE_RULES = [
 
 // ── Room: one graph per workshop ─────────────────────────────────────────────
 const params = new URLSearchParams(location.search)
-const room = params.get('room') ?? localStorage.getItem('dforja.room') ?? crypto.randomUUID().slice(0, 8)
+const room = params.get('room') ?? localStorage.getItem('dforge.room') ?? crypto.randomUUID().slice(0, 8)
 if (!params.get('room')) { params.set('room', room); history.replaceState(null, '', `?${params}`) }
-localStorage.setItem('dforja.room', room)
+localStorage.setItem('dforge.room', room)
 
-const db = await gdb(`dforja-${room}`, {
+const db = await gdb(`dforge-${room}`, {
   rtc: true,
   sm: { superAdmins: [OWNER], customRoles: ROLES, governanceRules: GOVERNANCE_RULES }
 })
@@ -1679,8 +1679,8 @@ const emptyHero = () => h('div', { class: 'hero' }, h('div', { class: 'hero-inne
   h('p', { class: 'eyebrow', text: 'Workshop ERP · peer to peer' }),
   h('h2', { text: 'This workshop is empty' }),
   h('p', { text: allowed('catalog')
-    ? 'dForja keeps bills of materials, stock, orders and costs in a graph that lives on your devices and syncs between them, with no server. Start from a sample workshop or from your first material.'
-    : 'dForja keeps bills of materials, stock, orders and costs in a graph that lives on your devices and syncs between them, with no server. Only the workshop\'s owner sets it up: sign in as the owner, or wait for them here — it appears the moment they do.' }),
+    ? 'dForge keeps bills of materials, stock, orders and costs in a graph that lives on your devices and syncs between them, with no server. Start from a sample workshop or from your first material.'
+    : 'dForge keeps bills of materials, stock, orders and costs in a graph that lives on your devices and syncs between them, with no server. Only the workshop\'s owner sets it up: sign in as the owner, or wait for them here — it appears the moment they do.' }),
   h('div', { class: 'head-actions' },
     h('button', gate('catalog', { class: 'btn primary', onclick: seedWorkshop, text: 'Load sample workshop' })),
     h('button', gate('catalog', { class: 'btn', onclick: () => actions.editItem(), text: 'Add first item' })))))
@@ -2688,7 +2688,7 @@ const seedWorkshop = async () => {
   if (store.has(SETTINGS_ID) && model?.items.size) return toast('This workshop already has data', 'warning')
   toast('Building the sample workshop…')
   const now = Date.now()
-  const settings = { type: 'settings', name: 'Forja Works', laborRate: 32, overhead: 35, city: 'Madrid', location: { latitude: 40.4168, longitude: -3.7038 } }
+  const settings = { type: 'settings', name: 'Forge Works', laborRate: 32, overhead: 35, city: 'Madrid', location: { latitude: 40.4168, longitude: -3.7038 } }
   const perMinute = (settings.laborRate * (1 + settings.overhead / 100)) / 60
   // [key, name, sku, unit, cost, leadDays, opening lot, recent lot, used in 30 days, minimum]
   const raws = [
@@ -2747,14 +2747,14 @@ const seedWorkshop = async () => {
     }
   }
   const suppliers = [
-    ['aceros', 'Central Steel Supply', 'Getafe', 40.3057, -3.7329, ['tube', 'plate', 'screw'], 3],
-    ['tajo', 'Tagus Timber', 'Toledo', 39.8628, -4.0273, ['oak', 'ply'], 6],
+    ['steel', 'Central Steel Supply', 'Getafe', 40.3057, -3.7329, ['tube', 'plate', 'screw'], 3],
+    ['timber', 'Tagus Timber', 'Toledo', 39.8628, -4.0273, ['oak', 'ply'], 6],
     ['motion', 'Iberia Motion Parts', 'Zaragoza', 41.6488, -0.8891, ['actuator', 'controller', 'psu', 'harness'], 10],
-    ['henares', 'Henares Coatings', 'Alcalá de Henares', 40.4818, -3.3643, ['paint'], 4],
-    ['norte', 'Northside Hardware', 'Alcobendas', 40.5475, -3.6420, ['screw', 'felt', 'slides'], 2],
-    ['levante', 'Levante Electronics', 'Valencia', 39.4699, -0.3763, ['controller', 'psu', 'harness'], 7],
-    ['cantabrico', 'Biscay Iron & Steel', 'Bilbao', 43.2630, -2.9350, ['tube', 'plate'], 8],
-    ['sur', 'Southern Components', 'Seville', 37.3891, -5.9845, ['actuator', 'slides', 'felt'], 9]
+    ['coatings', 'Eastgate Coatings', 'Coslada', 40.4238, -3.5613, ['paint'], 4],
+    ['hardware', 'Northside Hardware', 'Alcobendas', 40.5475, -3.6420, ['screw', 'felt', 'slides'], 2],
+    ['electronics', 'Eastcoast Electronics', 'Valencia', 39.4699, -0.3763, ['controller', 'psu', 'harness'], 7],
+    ['biscay', 'Biscay Iron & Steel', 'Bilbao', 43.2630, -2.9350, ['tube', 'plate'], 8],
+    ['southern', 'Southern Components', 'Seville', 37.3891, -5.9845, ['actuator', 'slides', 'felt'], 9]
   ]
   for (const [k, name, city, latitude, longitude, supplies, leadDays] of suppliers)
     writes.push(put({ type: 'supplier', name, city, location: { latitude, longitude }, supplies: supplies.map(key), leadDays }, at('supplier', k)))
@@ -2763,8 +2763,8 @@ const seedWorkshop = async () => {
     ['so1', 'SO-1041', 'arc', 4, 890, 'Northbridge Studio', 5, 'open'],
     ['so2', 'SO-1042', 'studio', 2, 1190, 'Lumen Studio', 9, 'open'],
     ['so3', 'SO-1043', 'anvil', 3, 760, 'Ironbark Workshop', 16, 'open'],
-    ['so4', 'SO-1040', 'arc', 1, 890, 'Vega Architects', 2, 'ready'],
-    ['so5', 'SO-1038', 'studio', 1, 1190, 'Prado Legal', -8, 'shipped'],
+    ['so4', 'SO-1040', 'arc', 1, 890, 'Vector Architects', 2, 'ready'],
+    ['so5', 'SO-1038', 'studio', 1, 1190, 'Parkside Legal', -8, 'shipped'],
     ['so6', 'SO-1035', 'arc', 2, 890, 'Hive Coworking', -20, 'shipped']
   ]
   for (const [k, number, item, qty, price, customer, due, status] of orders) {
@@ -2775,7 +2775,7 @@ const seedWorkshop = async () => {
     if (status !== 'open') writes.push(put({ type: 'ready', order: id, at: day(Math.min(-1, due - 2)) }, at('ready', k)))
     if (status === 'shipped') writes.push(put({ type: 'shipment', order: id, cogs: Math.round(cost.get(item) * qty * 1.03 * 100) / 100, at: day(due - 1) }, at('shipment', k)))
   }
-  writes.push(put({ type: 'po', number: 'PO-2201', item: key('tube'), qty: 40, unitCost: 6.2, supplier: at('supplier', 'aceros'), supplierName: 'Central Steel Supply', at: day(-1) }, at('po', '1')))
+  writes.push(put({ type: 'po', number: 'PO-2201', item: key('tube'), qty: 40, unitCost: 6.2, supplier: at('supplier', 'steel'), supplierName: 'Central Steel Supply', at: day(-1) }, at('po', '1')))
   await Promise.all(writes)
   await Promise.all(links.map(([a, b]) => db.link(a, b)))
   toast('Sample workshop ready', 'success')
@@ -2812,7 +2812,7 @@ db.sm.setSecurityStateChangeCallback(state => {
   if (!door.modal.open) door.modal.showModal()   // signed out is the door's state
 })
 
-window.forja = { constitution: { superAdmins: [OWNER], customRoles: ROLES }, db, get model () { return model }, graph, seedWorkshop, planBuild: (id, qty) => planBuild(model, id, qty) }
+window.forge = { constitution: { superAdmins: [OWNER], customRoles: ROLES }, db, get model () { return model }, graph, seedWorkshop, planBuild: (id, qty) => planBuild(model, id, qty) }
 go(location.hash.slice(1) || 'overview')
 markDirty()
 </script>

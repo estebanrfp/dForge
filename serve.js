@@ -12,4 +12,4 @@ Bun.serve({
     return (await file.exists()) ? new Response(file) : new Response('Not found', { status: 404 })
   }
 })
-console.log(`Forja on http://localhost:${port}/`)
+console.log(`Forge on http://localhost:${port}/`)

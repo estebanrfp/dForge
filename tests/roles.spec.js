@@ -11,7 +11,7 @@ import { test, expect } from '@playwright/test'
 import { ALICE, BOB, ENGINE_URL, OWNER, RUN, abbr, kpi, nav, openPeer, personRow, roleOf } from './peers.js'
 
 const room = `roles-${RUN}`
-const DB = `dforja-${room}`
+const DB = `dforge-${room}`
 const SO_READY = `${OWNER.address}:order:sample-so4`
 const ACTUATOR = 'Linear actuator 1000 N'
 
@@ -39,7 +39,7 @@ const lateGuest = async (browser, name) => {
 const forge = (page, who, writes) => page.evaluate(async ([engineUrl, db, mnemonic, writes]) => {
   const { gdb } = await import(engineUrl)
   // A modified client ships the real constitution: only its own code differs.
-  const tampered = await gdb(db, { rtc: true, sm: window.forja.constitution })
+  const tampered = await gdb(db, { rtc: true, sm: window.forge.constitution })
   await tampered.sm.loginOrRecoverUserWithMnemonic(mnemonic)
   // A forged op that never left the machine would prove nothing: wait for peers first.
   const deadline = Date.now() + 30_000
@@ -150,7 +150,7 @@ test('governance onboards, the owner signs trades, and forged facts count for no
   await expect(owner.page.locator('#view-orders tbody tr', { hasText: 'SO-6666' })).toHaveCount(0)
   await nav(owner.page, 'overview')
   await expect(kpi(owner.page, 'Open orders')).toHaveText(openOrders)
-  await expect(owner.page.locator('#workshop-name')).toContainText('Forja Works')
+  await expect(owner.page.locator('#workshop-name')).toContainText('Forge Works')
   await expect(await freeOf(owner.page, ACTUATOR)).toHaveText(actuators)
   // Revoking takes the pen and keeps the books: what Alice signed is sealed by the owner first.
   await nav(owner.page, 'team')

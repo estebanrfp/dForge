@@ -1,4 +1,4 @@
-# dForja
+# dForge
 
 A workshop ERP for small made-to-order manufacturing — bills of materials, stock
 valued lot by lot, customer orders, material requirements planning, suppliers
@@ -6,9 +6,9 @@ nearby and the whole product structure in 3D — built as a **distributed
 application**: no backend, no server to trust, no account to create. The data is
 a graph replicated between the devices of the workshop.
 
-**[Try it →](https://estebanrfp.github.io/dForja/)** · **[The article →](https://genosdb.com/dforja-enterprise-resource-planning-genosdb)**
+**[Try it →](https://estebanrfp.github.io/dForge/)** · **[The article →](https://genosdb.com/dforge-enterprise-resource-planning-genosdb)**
 
-![dForja — the overview of a workshop: inventory value, open orders, margin, what to build and buy](docs/overview.png)
+![dForge — the overview of a workshop: inventory value, open orders, margin, what to build and buy](docs/overview.png)
 
 The page is the whole application: **one HTML file**, with its CSS, its
 JavaScript and its WebGPU shaders inside, and a single import — GenosDB, from
@@ -17,7 +17,7 @@ copy the invite link from the top bar and open it on another device as *Alice
 (demo)*: the second one is not talking to a server, it is talking to the first —
 and it can read everything but sign nothing until the owner says so.
 
-> **What it is for.** dForja exists to show what GenosDB can carry when an
+> **What it is for.** dForge exists to show what GenosDB can carry when an
 > application is more than a list of records: a graph traversed at any depth, a
 > query language that searches text, dates and distances, values derived from
 > the history rather than stored, every device a full replica that keeps
@@ -29,7 +29,7 @@ and it can read everything but sign nothing until the owner says so.
 An ERP normally needs a server for six jobs: serving the application, storing
 the data, carrying changes between devices, deciding what is true when two
 people change something at once, deciding who may do what, and doing the
-calculations. In dForja the browsers do every one of them.
+calculations. In dForge the browsers do every one of them.
 
 1. **Serving the application.** GitHub Pages hands out one HTML file, the way it
    would hand out an image. It runs nothing and never sees a record. Any static
@@ -181,7 +181,7 @@ it comes back. The status bar shows how many devices are connected right now.
 
 ## Who may sign what
 
-A workshop's books are only worth something if you know who wrote them. dForja
+A workshop's books are only worth something if you know who wrote them. dForge
 runs GenosDB's **Security Manager**: every person is a key pair on their own
 device, every write is signed with it, and every peer checks the signature and
 the signer's role before it applies anything. There is no server to ask.
@@ -201,7 +201,7 @@ rule — is shipped in the file, the same on every device, and never read from t
 graph or the link:
 
 ```js
-const db = await gdb(`dforja-${room}`, { rtc: true, sm: {
+const db = await gdb(`dforge-${room}`, { rtc: true, sm: {
   superAdmins: [OWNER],
   customRoles: ROLES,
   governanceRules: [{ if: { role: 'guest' }, offsetTimestamp: 8000, then: { assignRole: 'user' } }]
@@ -228,7 +228,7 @@ sales signs a `shipment`. So every line on the screen can say who did it.
 ### Governance — what it is for, and what it is not
 
 Governance is GenosDB's rule engine: it runs in the owner's window and signs a
-role for anyone who matches a rule. dForja uses it for the one thing no client
+role for anyone who matches a rule. dForge uses it for the one thing no client
 can fake — **time**: an identity watched unchanged for 8 seconds becomes a
 member. Trades are not earned by rules, because everything a person writes on
 their own node is self-declared; a rule on it would let anyone promote
@@ -287,7 +287,7 @@ storage, every run in a fresh room:
 pnpm install && pnpm test
 ```
 
-- `tests/forja.spec.js` loads the sample workshop, checks the material plan
+- `tests/forge.spec.js` loads the sample workshop, checks the material plan
   against numbers worked out by hand, searches, edits a bill of materials,
   ships, builds, searches suppliers by distance, draws the structure on WebGPU,
   then opens a second device that catches up and creates an order the first one
@@ -298,7 +298,7 @@ pnpm install && pnpm test
 
 ## What comes next
 
-dForja has the functional scope of a demonstration. What a real workshop would
+dForge has the functional scope of a demonstration. What a real workshop would
 still need — invoicing, accounting, taxes, warehouses, reports — and the limits
 that come from having no server are listed in [ROADMAP.md](ROADMAP.md).
 

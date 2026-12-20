@@ -1,6 +1,6 @@
-# dForja — roadmap
+# dForge — roadmap
 
-dForja is advanced in its architecture and has the functional scope of a
+dForge is advanced in its architecture and has the functional scope of a
 demonstration. This file lists what a real workshop would still need, and the
 limits that come from having no server. Nothing here is scheduled: it is the
 map of what comes next, if anything does.
