@@ -24,6 +24,72 @@ and it can read everything but sign nothing until the owner says so.
 > working offline, and every write signed by someone whose role allows it. Each panel that runs a query has a `{ }` toggle showing the
 > exact GenosDB query behind it.
 
+## How it works with no server
+
+An ERP normally needs a server for six jobs: serving the application, storing
+the data, carrying changes between devices, deciding what is true when two
+people change something at once, deciding who may do what, and doing the
+calculations. In dForja the browsers do every one of them.
+
+1. **Serving the application.** GitHub Pages hands out one HTML file, the way it
+   would hand out an image. It runs nothing and never sees a record. Any static
+   host will do, a laptop included.
+2. **Storing the data.** Every browser keeps a full copy of the workshop's graph
+   on its own disk, in OPFS, the browser's private file system. No copy is the
+   official one: they are all equal.
+3. **Carrying changes.** Devices meet through Nostr relays, which only introduce
+   two browsers to each other. After that they talk directly, browser to
+   browser, over WebRTC. Every change travels as an operation the others apply
+   to their copy. A device that was off catches up when it comes back, and
+   works offline meanwhile.
+4. **Resolving simultaneous changes.** This is solved at two levels:
+   - **The engine.** Every operation carries a logical timestamp, and every
+     device applies the same rule to decide which one wins, so all copies end up
+     identical whatever order the operations arrive in.
+   - **The data model.** Stock is never a counter that two devices could
+     decrement at once, losing one of the writes. Each receipt is a lot and each
+     withdrawal a new node, and stock is always derived from that history.
+     Nobody edits anybody else's records, so there is nothing to overwrite.
+5. **Deciding who may do what.** Every person is a key pair on their own device,
+   and everything they write is signed with it. Every device checks the
+   signature and the author's role before it accepts anything. The rules — who
+   the owner is, what each role may sign — ship inside the file, the same
+   everywhere, and cannot be changed from outside. A promotion is one more
+   record, signed by the owner, that everyone verifies. So no server has to say
+   "this user is allowed": every peer checks, and nobody can lie without the key.
+6. **The calculations.** Rolled-up costs, FIFO, material requirements and margins
+   are computed in each browser from the same data, so every device reaches the
+   same result.
+
+### Why GenosDB makes it possible
+
+Each of those pieces exists on its own. Building this by hand would mean
+combining a database in the browser, WebRTC sync with signalling, an algorithm
+that makes copies converge, identity with signatures, permissions verified at
+every peer, and a query language — and then making all of it coherent and
+secure. GenosDB is all of it in one import:
+
+- `gdb('room', { rtc: true, sm: { … } })` opens the database, joins the other
+  devices and turns security on;
+- `put`, `link` and `map` write, link and query, and the query stays live;
+- `$edge`, `$near`, `$text` and `$between` run against the local copy, asking
+  nobody;
+- the Security Manager signs and verifies every operation, and governance
+  promotes roles automatically.
+
+### What going without a server costs
+
+- **Nothing stops the last unit being sold twice.** If two people ship the last
+  actuator at once with no connection between them, both succeed. Once they
+  sync, the books agree and show the shortfall, but no authority prevented it
+  at the time. That is the price of working offline.
+- **If everyone closes at once, nobody syncs.** The data is still on every
+  device, but nobody is there to hand it to a new one. GenosDB's fallback
+  server (`genossrv`) exists for that: one more peer, always on, that adds
+  availability and no authority.
+- **Every device holds everything.** That suits a workshop; for millions of
+  records the graph would be divided with `db.scope`.
+
 ## The sample workshop
 
 A maker of standing desks and workbenches in Madrid: twelve raw materials, six
