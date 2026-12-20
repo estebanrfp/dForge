@@ -8,6 +8,8 @@ a graph replicated between the devices of the workshop.
 
 **[Try it →](https://estebanrfp.github.io/dForja/)**
 
+![dForja — the overview of a workshop: inventory value, open orders, margin, what to build and buy](docs/overview.png)
+
 The page is the whole application: **one HTML file**, with its CSS, its
 JavaScript and its WebGPU shaders inside, and a single import — GenosDB, from
 the CDN. Open it, press *Load sample workshop*, then copy the invite link from
@@ -91,6 +93,8 @@ the suppliers' lead times.
 its column, foot and actuator, before the frame that needs it — and reserves the
 result. *Ship* consumes it first in, first out and records the real margin.
 
+![A product: its bill of materials, its cost split into materials and labour, and every raw material in one unit](docs/catalog.png)
+
 ### The query language, in the open
 
 | Where | GenosDB query |
@@ -116,6 +120,8 @@ spheres coloured by kind and laid out by level; edges pulse from component to
 product; anything below its reorder point glows red. Drag to orbit, scroll to
 zoom, click an item to isolate everything it is made of, or focus one product.
 Where WebGPU is not available, the same structure is an animated CSS tree.
+
+![Every bill of materials as one graph, drawn on native WebGPU](docs/structure.png)
 
 ## Run it locally
 

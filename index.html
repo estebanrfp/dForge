@@ -252,6 +252,7 @@ td input[type="number"] { width: 90px; min-height: 30px; padding: 2px var(--spac
 .split .mat { background: var(--k-raw); } .split .lab { background: var(--accent); }
 .legend { display: flex; gap: var(--space-4); margin-top: var(--space-2); font-size: 12px; color: var(--text-secondary); flex-wrap: wrap; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
+.panel h3.eyebrow { margin: var(--space-5) 0 var(--space-1); }
 
 /* Query peek: the GenosDB query behind a panel */
 .peek { margin-top: var(--space-3); font-size: 12px; }
@@ -425,7 +426,7 @@ dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(4px); }
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true"></span>
-      <h1>Forja</h1>
+      <h1>dForja</h1>
       <span class="brand-sub" id="workshop-name"></span>
     </div>
     <div class="session">
@@ -672,6 +673,8 @@ const s = make(SVG_NS)
 const DAY = 864e5
 const KINDS = ['product', 'assembly', 'part', 'raw']
 const KIND_LABEL = { product: 'Product', assembly: 'Assembly', part: 'Part', raw: 'Material' }
+const KIND_PLURAL = { product: 'Products', assembly: 'Assemblies', part: 'Parts', raw: 'Materials' }
+const LOCALE = 'en-GB'
 const DEFAULT_SETTINGS = { name: 'My workshop', laborRate: 30, overhead: 30, city: 'Madrid', location: { latitude: 40.4168, longitude: -3.7038 } }
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -684,7 +687,7 @@ const money0 = v => money0Fmt.format(v || 0)
 const num = v => numFmt.format(Math.abs(v) < 1e-9 ? 0 : v)
 const qtyOf = (v, item) => `${num(v)} ${item?.unit ?? ''}`.trim()
 const startOfDay = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime() }
-const fmtDate = ms => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+const fmtDate = ms => new Date(ms).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })
 const relDays = ms => {
   const days = Math.round((startOfDay(ms) - startOfDay(Date.now())) / DAY)
   return days === 0 ? 'today' : days > 0 ? `in ${days} d` : `${-days} d late`
@@ -1269,7 +1272,7 @@ const renderOverview = () => {
 
   el.replaceChildren(
     h('header', { class: 'view-head' },
-      h('div', {}, h('p', { class: 'eyebrow', text: new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) }), h('h2', { text: m.settings.name })),
+      h('div', {}, h('p', { class: 'eyebrow', text: new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) }), h('h2', { text: m.settings.name })),
       h('div', { class: 'head-actions' },
         h('button', { class: 'btn', onclick: () => go('structure'), text: 'Open 3D structure' }),
         h('button', { class: 'btn primary', onclick: actions.newOrder, text: 'New order' }))),
@@ -1291,7 +1294,7 @@ const renderOverview = () => {
         : emptyNote('Every open order is covered.'),
       { action: h('button', { class: 'btn ghost small', onclick: () => go('planning'), text: 'Plan →' }), i: 0 }),
       panel('Stock value by kind', h('ul', { class: 'bars' }, KINDS.map(kind => h('li', { class: `k-${kind}` },
-        h('span', { class: 'muted', text: `${KIND_LABEL[kind]}s` }),
+        h('span', { class: 'muted', text: KIND_PLURAL[kind] }),
         h('span', { class: 'bar' }, h('i', { vars: { w: (m.valueByKind[kind] / maxKind) * 100 } })),
         h('span', { class: 'num', text: money0(m.valueByKind[kind]) })))), { i: 1 }),
       panel('Deliveries', upcoming.length
@@ -1325,7 +1328,7 @@ const renderCatalogList = async () => {
   if (token !== catalogToken) return
   const m = model
   $('#kind-chips').replaceChildren(...KINDS.map(kind => h('button', {
-    class: 'chip', 'aria-pressed': String(ui.kinds.has(kind)), text: `${KIND_LABEL[kind]}s`,
+    class: 'chip', 'aria-pressed': String(ui.kinds.has(kind)), text: KIND_PLURAL[kind],
     onclick: () => { ui.kinds.has(kind) ? ui.kinds.delete(kind) : ui.kinds.add(kind); renderCatalogList() }
   })))
   $('#item-list').replaceChildren(...(results.length ? results.map(({ id, value }) => {
@@ -1587,7 +1590,7 @@ const renderSuppliers = async () => {
   shell.title.textContent = `${results.length} found`
   shell.list.replaceChildren(results.length ? h('ul', { class: 'rows' }, results.map(sup => h('li', {},
     h('span', { class: 'grow' }, h('b', { text: sup.name }), h('span', { class: 'muted', text: ` · ${sup.city}` })),
-    h('span', { class: 'end num muted', text: `${num(sup.km)} km · ${sup.leadDays} d` })))) : emptyNote('Nobody in range — widen the radius.'))
+    h('span', { class: 'end num muted', text: `${Math.round(sup.km)} km · ${sup.leadDays} d` })))) : emptyNote('Nobody in range — widen the radius.'))
 }
 
 // ── Structure: the bill of materials in 3D, WebGPU ───────────────────────────
@@ -1713,6 +1716,8 @@ struct EdgeOut {
 }
 `
 
+const FOV = 0.85
+
 /** Column-major 4×4 matrices for WebGPU (depth 0..1). */
 const mat4 = {
   perspective (fovy, aspect, near, far) {
@@ -1747,7 +1752,7 @@ const cssColor = name => {
 const createGraph = () => {
   const canvas = $('#gpu'), labelsEl = $('#labels'), treeEl = $('#tree'), infoEl = $('#graph-info'), hintEl = $('#stage-hint')
   const colors = Object.fromEntries(KINDS.map(kind => [kind, cssColor(`--k-${kind}`)]))
-  const cam = { yaw: 0.7, pitch: 0.32, dist: 22, target: [0, 0, 0], idleAt: 0, drag: null, fit: 22 }
+  const cam = { yaw: 0.7, pitch: 0.32, dist: 30, fitDist: 30, target: [0, 0, 0], idleAt: 0, drag: null, zoom: 1 }
   let gpu = null, gpuTried = false, fallback = false
   let nodes = [], edges = [], byId = new Map(), signature = ''
   let alpha = 1, visible = false, running = false, hover = -1, selected = null
@@ -1868,9 +1873,7 @@ const createGraph = () => {
     if (nextSig !== signature) {
       signature = nextSig
       alpha = Math.max(alpha, prev.size ? 0.5 : 1)
-      const maxLevel = Math.max(0, ...nodes.map(node => node.level))
-      cam.fit = 10 + Math.sqrt(nodes.length) * 2.2 + maxLevel * 1.5
-      if (!prev.size || ui.graphRoot !== cam.root) cam.dist = cam.fit
+      if (ui.graphRoot !== cam.root) cam.zoom = 1
       cam.root = ui.graphRoot
       labelsEl.replaceChildren(...nodes.map(node => h('span', { 'data-id': node.id, text: node.item.name })))
     }
@@ -1938,7 +1941,7 @@ const createGraph = () => {
         let dx = a.x - b.x, dy = (a.y - b.y) * 0.35, dz = a.z - b.z
         let d2 = dx * dx + dy * dy + dz * dz
         if (d2 < 0.01) { dx = Math.random() - 0.5; dz = Math.random() - 0.5; d2 = 0.01 }
-        const f = (9 * alpha) / d2, d = Math.sqrt(d2)
+        const f = (36 * alpha) / d2, d = Math.sqrt(d2)
         a.fx += (dx / d) * f; a.fz += (dz / d) * f
         b.fx -= (dx / d) * f; b.fz -= (dz / d) * f
       }
@@ -1946,15 +1949,15 @@ const createGraph = () => {
     for (const { a, b } of edges) {
       const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z
       const d = Math.hypot(dx, dy, dz) || 0.001
-      const f = (d - 3.4) * 0.06 * alpha
+      const f = (d - 4.2) * 0.05 * alpha
       a.fx += (dx / d) * f; a.fz += (dz / d) * f
       b.fx -= (dx / d) * f; b.fz -= (dz / d) * f
     }
     for (const node of nodes) {
       const targetY = (maxLevel / 2 - node.level) * 3.2
       node.fy += (targetY - node.y) * 0.18
-      node.fx -= node.x * 0.012 * alpha
-      node.fz -= node.z * 0.012 * alpha
+      node.fx -= node.x * 0.02 * alpha
+      node.fz -= node.z * 0.02 * alpha
       node.vx = (node.vx + node.fx) * 0.62; node.vy = (node.vy + node.fy) * 0.62; node.vz = (node.vz + node.fz) * 0.62
       node.x += node.vx; node.y += node.vy; node.z += node.vz
     }
@@ -1967,13 +1970,14 @@ const createGraph = () => {
     if (idle && !reducedMotion.matches) cam.yaw += dt * 0.07
     const c = nodes.length ? nodes.reduce((acc, node) => [acc[0] + node.x, acc[1] + node.y, acc[2] + node.z], [0, 0, 0]).map(v => v / nodes.length) : [0, 0, 0]
     cam.target = cam.target.map((v, i) => v + (c[i] - v) * Math.min(1, dt * 3))
+    cam.dist += (cam.fitDist * cam.zoom - cam.dist) * Math.min(1, dt * 2.5)
     const eye = [
       cam.target[0] + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw),
       cam.target[1] + cam.dist * Math.sin(cam.pitch),
       cam.target[2] + cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw)
     ]
     const view = mat4.lookAt(eye, cam.target, [0, 1, 0])
-    viewProj = mat4.multiply(mat4.perspective(0.85, size[0] / size[1], 0.1, 400), view.matrix)
+    viewProj = mat4.multiply(mat4.perspective(FOV, size[0] / size[1], 0.1, 600), view.matrix)
     return { eye, right: view.right, up: view.up }
   }
 
@@ -1989,6 +1993,22 @@ const createGraph = () => {
       projected[i * 4 + 2] = node.radius * m[5] / cw * hgt / 2
       projected[i * 4 + 3] = cw
     })
+  }
+
+  /** Keeps the whole graph framed: the distance at which its farthest node on screen sits at FRAME of the half-view. */
+  const FRAME = 0.8
+  const refit = dt => {
+    const [w, hgt] = [canvas.clientWidth, canvas.clientHeight]
+    if (!nodes.length || !w || !hgt) return
+    let extent = 0
+    nodes.forEach((node, i) => {
+      if (projected[i * 4 + 3] <= 0) return
+      const r = projected[i * 4 + 2]
+      extent = Math.max(extent, (Math.abs(projected[i * 4] - w / 2) + r) / (w / 2), (Math.abs(projected[i * 4 + 1] - hgt / 2) + r) / (hgt / 2))
+    })
+    if (!extent) return
+    const atFit = extent * cam.dist / cam.fitDist
+    cam.fitDist = Math.max(6, Math.min(400, cam.fitDist * Math.pow(atFit / FRAME, Math.min(1, dt * 2))))
   }
 
   const pick = (px, py) => {
@@ -2038,10 +2058,10 @@ const createGraph = () => {
   canvas.addEventListener('pointerleave', () => { hover = -1 })
   canvas.addEventListener('wheel', event => {
     event.preventDefault()
-    cam.dist = Math.max(5, Math.min(120, cam.dist * Math.exp(event.deltaY * 0.0012)))
+    cam.zoom = Math.max(0.2, Math.min(3, cam.zoom * Math.exp(event.deltaY * 0.0012)))
     cam.idleAt = performance.now()
   }, { passive: false })
-  canvas.addEventListener('dblclick', () => { cam.dist = cam.fit; selected = null; renderInfo(model) })
+  canvas.addEventListener('dblclick', () => { cam.zoom = 1; selected = null; renderInfo(model) })
 
   // ── Drawing ──
   const subtreeOf = id => {
@@ -2125,6 +2145,7 @@ const createGraph = () => {
     simulate()
     const camera = updateCamera(dt)
     project()
+    refit(dt)
     if (gpu) draw(camera)
     placeLabels()
   }
