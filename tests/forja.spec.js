@@ -87,7 +87,7 @@ test('a workshop: plan, stock, orders, suppliers, 3D, and a second device in rea
 test('without WebGPU the structure is a tree', async ({ browser }) => {
   const context = await browser.newContext()
   const page = await context.newPage()
-  await page.goto(`/?room=${room}-tree&gpu=0#structure`)
+  await page.goto(`./?room=${room}-tree&gpu=0#structure`)
   await page.locator('#identity-modal').getByRole('button', { name: OWNER.button }).click()
   await expect(roleOf(page)).toHaveText('owner')
   await page.evaluate(() => window.forja.seedWorkshop())

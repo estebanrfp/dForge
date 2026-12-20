@@ -28,7 +28,7 @@ const freeOf = async (page, name) => {
 const lateGuest = async (browser, name) => {
   const context = await browser.newContext()
   const page = await context.newPage()
-  await page.goto(`/?room=${room}`)
+  await page.goto(`./?room=${room}`)
   await expect(page.locator('#identity-modal')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.locator('#status-left')).toContainText('24 items', { timeout: 90_000 })

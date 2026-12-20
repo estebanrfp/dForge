@@ -21,7 +21,7 @@ export const openPeer = async (browser, who, room, errors, tag = who.button) => 
   const context = await browser.newContext()
   const page = await context.newPage()
   if (errors) watchErrors(page, tag, errors)
-  await page.goto(`/?room=${room}`)
+  await page.goto(`./?room=${room}`)
   const door = page.locator('#identity-modal')
   await expect(door).toBeVisible()
   await door.getByRole('button', { name: who.button }).click()
