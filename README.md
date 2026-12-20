@@ -6,7 +6,7 @@ nearby and the whole product structure in 3D — built as a **distributed
 application**: no backend, no server to trust, no account to create. The data is
 a graph replicated between the devices of the workshop.
 
-**[Try it →](https://estebanrfp.github.io/dForja/)**
+**[Try it →](https://estebanrfp.github.io/dForja/)** · **[The article →](https://genosdb.com/p2p-erp-bill-of-materials-graph)**
 
 ![dForja — the overview of a workshop: inventory value, open orders, margin, what to build and buy](docs/overview.png)
 
