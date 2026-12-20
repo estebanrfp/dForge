@@ -427,7 +427,7 @@ dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(4px); }
 [data-role="user"] { --role: var(--ok); }
 [data-role="operator"], [data-role="sales"] { --role: var(--accent); }
 [data-role="superadmin"] { --role: var(--violet); }
-[data-role^="former-"] { --role: var(--text-tertiary); }
+[data-role="former"] { --role: var(--danger); }
 .signed-by { font-family: var(--mono); font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
 
 /* ── Team ──────────────────────────────────────────────────────────── */
@@ -774,18 +774,20 @@ const OWNER = SUPERADMIN.address
  * peer; the other verbs are the workshop's own, and the model honours a fact only when its
  * author's role carries the verb behind it (`verbOf`).
  *
- * Trades are lateral: an operator is not above sales. A trade that is revoked becomes its
- * `former-` twin, which keeps the trade's verbs, so what that person signed stays in the books,
- * and drops `write`, so every peer refuses whatever they sign next.
+ * Trades are lateral: an operator is not above sales. `former` is someone revoked: no verb, no
+ * `write`, so every peer refuses whatever they sign next — and no governance rule matches it.
+ *
+ * Every peer judges an op by its author's role as that peer holds it, so a device that syncs
+ * after a revoke would refuse everything the revoked person ever signed. Before any role
+ * change takes a verb away, the owner seals what that person signed under it (`seal`): an
+ * owner-signed copy of each fact, under its own id, that the books count in its place.
  */
 const ROLES = {
   superadmin: { can: ['assignRole', 'delete', 'catalog', 'purchase'], inherits: ['operator', 'sales'] },
   operator: { can: ['build', 'receive'], inherits: ['user'] },
   sales: { can: ['sell', 'ship'], inherits: ['user'] },
   user: { can: ['write', 'link', 'sync', 'count', 'request'], inherits: ['guest'] },
-  'former-operator': { can: ['build', 'receive'], inherits: ['guest'] },
-  'former-sales': { can: ['sell', 'ship'], inherits: ['guest'] },
-  'former-user': { can: ['count'], inherits: ['guest'] },
+  former: { can: [], inherits: ['guest'] },
   guest: { can: ['read', 'sync'] }
 }
 
@@ -836,6 +838,7 @@ const verbOf = value => {
     case 'shipment': return 'ship'
     case 'ready': return 'build'
     case 'count': return 'count'
+    case 'seal': return 'assignRole'
     case 'lot': return value.source === 'build' ? 'build' : value.source === 'opening' ? 'catalog' : 'receive'
     case 'issue': return value.reason === 'ship' ? 'ship' : 'build'
     default: return null
@@ -846,10 +849,7 @@ const ownId = (kind, key = shortId()) => `${me()}:${kind}:${key}`
 const me = () => db.sm.getActiveEthAddress()
 const lastPart = id => id.split(':').pop()
 
-const ROLE_LABEL = {
-  superadmin: 'owner', user: 'member', operator: 'operator', sales: 'sales', guest: 'guest',
-  'former-operator': 'former operator', 'former-sales': 'former sales', 'former-user': 'former member'
-}
+const ROLE_LABEL = { superadmin: 'owner', user: 'member', operator: 'operator', sales: 'sales', former: 'former staff', guest: 'guest' }
 /** The role a verb asks for, named for the title of a control that is locked. */
 const VERB_ROLE = { catalog: 'owner', purchase: 'owner', assignRole: 'owner', build: 'operator', receive: 'operator', sell: 'sales', ship: 'sales', count: 'member', request: 'member' }
 const VERB_TEXT = {
@@ -1104,13 +1104,27 @@ const derive = () => {
     return author && verb && can(roleOf(author), verb) ? author : null
   }
 
-  const items = new Map(), boms = [], lots = [], issues = [], orders = [], pos = [], suppliers = [], counts = new Map()
-  const readies = new Map(), shipments = new Map()
-  let settings = DEFAULT_SETTINGS, refused = 0
+  // Seals: what the owner attested someone signed, counted in place of the original
+  const sealed = new Map()
   for (const [id, value] of store) {
-    if (id.startsWith('user:') || !value?.type) continue
+    if (value?.type !== 'seal' || !honoured(id, value) || authorOf(value.fact, value.value) !== value.author) continue
+    sealed.set(value.fact, { value: value.value, author: value.author })
+  }
+  const facts = [...sealed].map(([id, { value, author }]) => [id, value, author])
+  const factsBy = new Map()
+  let refused = 0
+  for (const [id, value] of store) {
+    if (id.startsWith('user:') || !value?.type || value.type === 'seal' || sealed.has(id)) continue
     const author = honoured(id, value)
     if (!author) { refused++; continue }
+    facts.push([id, value, author])
+    push(factsBy, author.toLowerCase(), { id, value })
+  }
+
+  const items = new Map(), boms = [], lots = [], issues = [], orders = [], pos = [], suppliers = [], counts = new Map()
+  const readies = new Map(), shipments = new Map()
+  let settings = DEFAULT_SETTINGS
+  for (const [id, value, author] of facts) {
     const node = { ...value, id, author }
     switch (value.type) {
       case 'item': items.set(id, node); break
@@ -1227,7 +1241,8 @@ const derive = () => {
   if (!users.some(user => sameAddress(user.address, OWNER))) users.push({ address: OWNER, role: 'superadmin' })
 
   const m = {
-    items, boms, lots, issues, orders, pos, suppliers, settings, children, parents, lotsBy, counts, users, roleOf, refused,
+    items, boms, lots, issues, orders, pos, suppliers, settings, children, parents, lotsBy, counts, users, roleOf, refused, sealed,
+    factsOf: address => factsBy.get(address.toLowerCase()) ?? [],
     stockOf, freeOf, reservedOf: id => reserved.get(id) ?? 0, onOrderOf: id => onOrder.get(id) ?? 0,
     costOf, levelOf, ropOf, lowOf, dailyOf, leadOf, suppliersOf, inventoryValue, valueByKind, perMinute
   }
@@ -1551,11 +1566,17 @@ const actions = {
     toast(trade ? `Asked the owner for the ${ROLE_LABEL[trade]} role` : 'Request withdrawn', 'success')
   },
 
-  /** The owner's signed decision; every peer reads the newest one as the role. */
+  /**
+   * The owner's signed decision; every peer reads the newest one as the role. Whatever the
+   * person signed that the new role would not carry is sealed first, so the books stay the
+   * same on every device — those that sync later included.
+   */
   async assign (address, role) {
     if (!await guard('assignRole')) return
+    const lost = model.factsOf(address).filter(({ value }) => !can(role, verbOf(value)))
+    await Promise.all(lost.map(({ id, value }) => db.put({ type: 'seal', fact: id, author: address, value, owner: OWNER }, `${OWNER}:seal:${id}`)))
     await db.sm.assignRole(address, role)
-    toast(`${db.sm.abbrAddr(address)} is now ${ROLE_LABEL[role]}`, 'success')
+    toast(`${db.sm.abbrAddr(address)} is now ${ROLE_LABEL[role]}${lost.length ? ` — ${lost.length} records sealed` : ''}`, 'success')
   }
 }
 
@@ -1775,10 +1796,16 @@ const renderItemDetail = async item => {
   const lotsQuery = { query: { type: 'lot', item: id }, field: 'at', order: 'asc' }
   const edgeQuery = { query: { id, $edge: { type: 'item' } }, field: 'name' }
   const usedQuery = { query: { type: 'bom', child: id } }
-  const [allLots, descendants, usedIn] = await Promise.all([query(lotsQuery), lines.length ? query(edgeQuery) : [], query(usedQuery)])
+  const [allLots, descendants, allUses] = await Promise.all([query(lotsQuery), lines.length ? query(edgeQuery) : [], query(usedQuery)])
   if (token !== detailToken || ui.view !== 'catalog') return
   const honouredLots = new Map(m.lots.map(lot => [lot.id, lot]))
-  const lots = allLots.filter(({ id: lotId }) => honouredLots.has(lotId))
+  // The query's lots their authors could sign, and those the owner sealed — which a device that synced later may hold only as seals
+  const listed = new Set(allLots.map(({ id: lotId }) => lotId))
+  const lots = [...allLots.filter(({ id: lotId }) => honouredLots.has(lotId)),
+    ...(m.lotsBy.get(id) ?? []).filter(lot => m.sealed.has(lot.id) && !listed.has(lot.id)).map(lot => ({ id: lot.id, value: lot }))]
+    .sort((a, b) => a.value.at - b.value.at)
+  const honouredLines = new Set(m.boms.map(line => line.id))
+  const usedIn = allUses.filter(({ id: lineId }) => honouredLines.has(lineId) && m.items.has(m.boms.find(line => line.id === lineId)?.parent))
   const count = m.counts.get(id)
   const editable = allowed('catalog')
 
@@ -1959,8 +1986,6 @@ const RUNGS = [
   ['superadmin', 'Catalog, costs, suppliers, purchases — and every role.', 'the constitution']
 ]
 const TRADES = ['operator', 'sales']
-/** Revoking keeps a trade's history and takes its pen: the role's `former-` twin. */
-const revokedOf = role => ROLES[`former-${role}`] ? `former-${role}` : role
 
 const renderTeam = () => {
   const m = model, el = $('#view-team'), mine = myRole()
@@ -1974,7 +1999,7 @@ const renderTeam = () => {
     h('header', { class: 'view-head' },
       h('div', {}, h('p', { class: 'eyebrow', text: 'Roles & governance' }), h('h2', { text: 'Who may sign what' }))),
     h('div', { class: 'stack' },
-      panel('The ladder', h('div', { class: 'ladder' }, RUNGS.map(([role, text, how]) => h('div', { class: `rung ${role === mine || (role === 'user' && mine.startsWith('former')) ? 'me' : ''}`, 'data-role': role },
+      panel('The ladder', h('div', { class: 'ladder' }, RUNGS.map(([role, text, how]) => h('div', { class: `rung ${role === mine ? 'me' : ''}`, 'data-role': role },
         roleTag(role), h('p', { text }), h('small', { text: how })))), { i: 0 }),
       h('div', { class: 'grid-2' },
         panel('Governance engine', h('div', { class: 'stack' },
@@ -1997,7 +2022,7 @@ const renderTeam = () => {
         const roleSelect = h('select', { class: 'member-row', 'aria-label': `Role of ${person.address}`, 'data-live': true },
           h('option', { value: '', text: 'Set role…' }),
           ['user', ...TRADES].filter(role => role !== person.role).map(role => h('option', { value: role, text: roleName(role) })),
-          ROLES[`former-${person.role}`] ? h('option', { value: revokedOf(person.role), text: 'Revoke' }) : null)
+          person.role !== 'former' && person.role !== 'guest' ? h('option', { value: 'former', text: 'Revoke' }) : null)
         roleSelect.addEventListener('change', () => roleSelect.value && actions.assign(person.address, roleSelect.value))
         return h('li', { 'data-person': person.address },
           h('span', { class: 'grow' }, h('span', { class: 'mono', title: person.address, text: `${db.sm.abbrAddr(person.address)}${you ? ' · you' : ''}` })),
@@ -2787,7 +2812,7 @@ db.sm.setSecurityStateChangeCallback(state => {
   if (!door.modal.open) door.modal.showModal()   // signed out is the door's state
 })
 
-window.forja = { db, get model () { return model }, graph, seedWorkshop, planBuild: (id, qty) => planBuild(model, id, qty) }
+window.forja = { constitution: { superAdmins: [OWNER], customRoles: ROLES }, db, get model () { return model }, graph, seedWorkshop, planBuild: (id, qty) => planBuild(model, id, qty) }
 go(location.hash.slice(1) || 'overview')
 markDirty()
 </script>

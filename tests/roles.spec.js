@@ -24,10 +24,22 @@ const freeOf = async (page, name) => {
   return page.locator('#item-detail .fact', { hasText: 'free' }).locator('b')
 }
 
+/** A device that joins later, signed out: it reads the books as they replicate to a stranger. */
+const lateGuest = async (browser, name) => {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await page.goto(`/?room=${room}`)
+  await expect(page.locator('#identity-modal')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#status-left')).toContainText('24 items', { timeout: 90_000 })
+  return { context, page, free: await freeOf(page, name) }
+}
+
 /** Code we did not write: the attacker's own engine instance, signed with their real key. */
-const forge = (page, who, writes) => page.evaluate(async ([engineUrl, db, owner, mnemonic, writes]) => {
+const forge = (page, who, writes) => page.evaluate(async ([engineUrl, db, mnemonic, writes]) => {
   const { gdb } = await import(engineUrl)
-  const tampered = await gdb(db, { rtc: true, sm: { superAdmins: [owner] } })
+  // A modified client ships the real constitution: only its own code differs.
+  const tampered = await gdb(db, { rtc: true, sm: window.forja.constitution })
   await tampered.sm.loginOrRecoverUserWithMnemonic(mnemonic)
   // A forged op that never left the machine would prove nothing: wait for peers first.
   const deadline = Date.now() + 30_000
@@ -38,8 +50,9 @@ const forge = (page, who, writes) => page.evaluate(async ([engineUrl, db, owner,
     try { await tampered.put(value, id); results.push('sent') } catch (error) { results.push(`threw: ${error.message}`) }
   }
   await new Promise(resolve => setTimeout(resolve, 3000))   // let the ops travel before the page moves on
-  return { peers, results }
-}, [ENGINE_URL, DB, OWNER.address, who.mnemonic, writes])
+  const { result: settings } = await tampered.get(writes.find(([id]) => id.endsWith(':settings'))?.[0] ?? '')
+  return { peers, results, localSettings: settings?.value?.name ?? null }
+}, [ENGINE_URL, DB, who.mnemonic, writes])
 
 test('governance onboards, the owner signs trades, and forged facts count for nothing', async ({ browser }) => {
   test.setTimeout(300_000)
@@ -85,6 +98,10 @@ test('governance onboards, the owner signs trades, and forged facts count for no
   await expect(alice.page.locator('.toast', { hasText: 'Lifting leg built' })).toBeVisible()
   await expect(await freeOf(owner.page, 'Lifting leg')).toHaveText(String(legsBefore + 1), { timeout: 60_000 })
   await expect(owner.page.locator('#item-detail .signed-by', { hasText: abbr(ALICE.address) }).first()).toBeVisible()
+  // A device that joins now, from nothing, receives her work too.
+  const early = await lateGuest(browser, 'Lifting leg')
+  await expect(early.free).toHaveText(String(legsBefore + 1), { timeout: 60_000 })
+  await early.context.close()
 
   // An operator does not ship: the control says what it costs.
   await nav(alice.page, 'orders')
@@ -117,9 +134,17 @@ test('governance onboards, the owner signs trades, and forged facts count for no
   ])
   expect(fromAlice.peers).toBeGreaterThan(0)
   expect(fromBob.peers).toBeGreaterThan(0)
+  expect([...fromAlice.results, ...fromBob.results]).toEqual(['sent', 'sent', 'sent', 'sent', 'sent'])
+  console.log(`tamper: Alice's instance had ${fromAlice.peers} peers and reads the owner's settings locally as "${fromAlice.localSettings}"; Bob's had ${fromBob.peers}`)
 
-  // On the owner's screen nothing moved: the ready order is still ready, the open orders are
-  // as many, the actuators as few, the workshop its own.
+  // The four forgeries the engine carries — Alice's shipment, order and impersonated lot, Bob's
+  // lot — reach the owner's replica and are named there as not counted. The write to the
+  // owner's settings never enters it: every peer refused it.
+  await nav(owner.page, 'team')
+  await expect(owner.page.locator('#view-team')).toContainText('4 facts in this replica are not counted', { timeout: 60_000 })
+
+  // Only now, with the forgeries in hand, nothing on the owner's screen has moved: the ready
+  // order is still ready, the open orders as many, the actuators as few, the workshop its own.
   await nav(owner.page, 'orders')
   await expect(owner.page.locator('#view-orders tbody tr', { hasText: 'SO-1040' }).locator('.pill')).toHaveText('ready')
   await expect(owner.page.locator('#view-orders tbody tr', { hasText: 'SO-6666' })).toHaveCount(0)
@@ -127,14 +152,17 @@ test('governance onboards, the owner signs trades, and forged facts count for no
   await expect(kpi(owner.page, 'Open orders')).toHaveText(openOrders)
   await expect(owner.page.locator('#workshop-name')).toContainText('Forja Works')
   await expect(await freeOf(owner.page, ACTUATOR)).toHaveText(actuators)
-  // The facts the engine carried are in the replica, and named as not counted.
+  // Revoking takes the pen and keeps the books: what Alice signed is sealed by the owner first.
   await nav(owner.page, 'team')
-  await expect(owner.page.locator('#view-team')).toContainText(/\d+ facts in this replica are not counted/, { timeout: 30_000 })
-
-  // Revoking a trade keeps its history and takes its pen.
   await personRow(owner.page, ALICE).locator('select').selectOption({ label: 'Revoke' })
-  await expect(personRow(owner.page, ALICE).locator('.role-tag')).toHaveText('former operator', { timeout: 60_000 })
+  await expect(owner.page.locator('.toast', { hasText: 'records sealed' })).toBeVisible()
+  await expect(personRow(owner.page, ALICE).locator('.role-tag')).toHaveText('former staff', { timeout: 60_000 })
   await expect(await freeOf(owner.page, 'Lifting leg')).toHaveText(String(legsBefore + 1))
+  // And a device that joins after the revoke reads the same books.
+  const late = await lateGuest(browser, 'Lifting leg')
+  await expect(late.free).toHaveText(String(legsBefore + 1), { timeout: 60_000 })
+  await expect(late.page.locator('#item-detail .signed-by', { hasText: abbr(ALICE.address) }).first()).toBeVisible()
+  await late.context.close()
 
   for (const peer of [owner, alice, bob]) await peer.context.close()
   // A second engine instance in one page replaces its Security Manager: errors from the
