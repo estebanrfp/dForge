@@ -26,7 +26,7 @@ server, it is talking to the first.
 ## The sample workshop
 
 A maker of standing desks and workbenches in Madrid: twelve raw materials, six
-parts, three assemblies and three products, four levels deep; eight suppliers
+parts, three assemblies and three products, five levels deep; eight suppliers
 across Spain; open, ready and shipped orders; and a month of stock history.
 Everything below is computed from it as you change it — on every device.
 
