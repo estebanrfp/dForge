@@ -1,0 +1,2271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>dForja — a workshop ERP on GenosDB</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23b18cff'/%3E%3Cstop offset='1' stop-color='%232ee6c5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='%230b0d11'/%3E%3Cpath d='M9 22l7-12 7 12z' fill='none' stroke='url(%23g)' stroke-width='2.6' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  /* GenosDB design tokens (names fixed, values tuned for a dark product) */
+  --bg-primary: #08090c;
+  --bg-secondary: #0f1115;
+  --bg-tertiary: #171a20;
+  --bg-elevated: #1b1f26;
+  --bg-glass: rgba(15, 17, 21, .72);
+  --text-primary: #eceef2;
+  --text-secondary: #9aa3ad;
+  --text-tertiary: #5c6570;
+  --accent: #8b7bff;
+  --accent-hover: #a194ff;
+  --accent-2: #2ee6c5;
+  --ok: #34c77b;
+  --warn: #f5a623;
+  --danger: #ef5350;
+  --violet: #a78bfa;
+  --border-subtle: #1f232b;
+  --border-strong: #2c323c;
+  --text-on-accent: #ffffff;
+  --backdrop: rgba(0, 0, 0, .62);
+  --shadow: 0 12px 40px rgba(0, 0, 0, .45);
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --band: 52px;
+  --rail: 84px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+
+  /* Kinds of item — the 3D view reads these too */
+  --k-product: #b18cff;
+  --k-assembly: #5b9dff;
+  --k-part: #2ee6c5;
+  --k-raw: #ffb547;
+
+  --glow-a: rgba(139, 123, 255, .16);
+  --glow-b: rgba(46, 230, 197, .08);
+  --grad: linear-gradient(120deg, var(--k-product), var(--accent-2));
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100vh; height: 100dvh; }
+body {
+  overflow: hidden;
+  font: 14px/1.5 var(--font);
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60vw 50vh at 85% -10%, var(--glow-a), transparent 70%),
+    radial-gradient(50vw 45vh at -5% 110%, var(--glow-b), transparent 70%);
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3, p { margin: 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+svg { flex-shrink: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 12px; color: var(--text-tertiary); }
+.muted { color: var(--text-secondary); }
+
+/* ── Layout: bands at the edges, content in the middle ─────────────── */
+.layout { position: relative; display: grid; grid-template-rows: var(--band) minmax(0, 1fr); height: 100vh; height: 100dvh; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+  padding: 0 var(--space-5) 0 var(--space-4);
+  background: var(--bg-glass); backdrop-filter: blur(18px) saturate(1.4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.brand { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.brand h1 { font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+.brand-sub { color: var(--text-tertiary); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.logo { width: 26px; height: 26px; border-radius: 8px; background: var(--grad); box-shadow: 0 0 24px var(--glow-a); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M5 19L13 5l8 14z' fill='none' stroke='black' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.session { display: flex; align-items: center; gap: var(--space-2); margin-right: -6px; }
+
+.body { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); min-height: 0; }
+.rail {
+  display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-2);
+  min-height: 0; overflow-y: auto;
+  background: var(--bg-glass); backdrop-filter: blur(18px);
+  border-right: 1px solid var(--border-subtle);
+}
+.nav-btn {
+  position: relative; display: grid; justify-items: center; gap: 3px;
+  padding: var(--space-2) var(--space-1); border: 0; border-radius: var(--radius-sm);
+  background: none; color: var(--text-tertiary); font-size: 10.5px; font-weight: 600; letter-spacing: .02em;
+  cursor: pointer; transition: color .2s, background .2s;
+}
+.nav-btn svg { width: 20px; height: 20px; }
+.nav-btn:hover { color: var(--text-primary); background: var(--bg-tertiary); }
+.nav-btn[aria-current="page"] { color: var(--text-primary); background: var(--bg-tertiary); }
+.nav-btn[aria-current="page"]::before {
+  content: ""; position: absolute; left: -8px; top: 22%; bottom: 22%; width: 3px; border-radius: 3px; background: var(--grad);
+}
+.nav-btn .badge-dot { position: absolute; top: 6px; right: 16px; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+
+.main { display: grid; grid-template-rows: minmax(0, 1fr) var(--band); min-width: 0; min-height: 0; }
+.content { position: relative; min-height: 0; min-width: 0; overflow: hidden; }
+.view { height: 100%; min-height: 0; overflow-y: auto; padding: var(--space-6) clamp(var(--space-4), 3vw, 48px); animation: view-in .45s var(--ease); }
+.statusbar {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+  padding: 0 var(--space-5); font-size: 12px; color: var(--text-tertiary);
+  background: var(--bg-glass); backdrop-filter: blur(18px); border-top: 1px solid var(--border-subtle);
+}
+.presence { display: inline-flex; align-items: center; gap: var(--space-2); }
+.presence::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--text-tertiary); }
+.presence.live::before { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+
+@keyframes view-in { from { opacity: 0; transform: translateY(6px); } }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; animation-timing-function: var(--ease); }
+
+/* ── Buttons ───────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 34px; padding: 0 var(--space-4); border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong); background: var(--bg-tertiary); color: var(--text-primary);
+  font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: border-color .2s, background .2s, transform .15s, box-shadow .2s;
+}
+.btn:hover:not(:disabled) { border-color: var(--text-tertiary); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { border-color: transparent; background: var(--accent); color: var(--text-on-accent); box-shadow: 0 6px 24px var(--glow-a); }
+.btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn.ghost { background: none; border-color: transparent; color: var(--text-secondary); }
+.btn.ghost:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-tertiary); }
+.btn.danger { background: none; border-color: color-mix(in srgb, var(--danger) 50%, transparent); color: var(--danger); }
+.btn.small { min-height: 28px; padding: 0 var(--space-3); font-size: 12px; }
+.icon-btn {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-secondary); cursor: pointer;
+}
+.icon-btn svg { width: 18px; height: 18px; }
+.icon-btn:hover { color: var(--text-primary); background: var(--bg-tertiary); }
+
+/* ── Fields ────────────────────────────────────────────────────────── */
+input[type="text"], input[type="number"], input[type="date"], select, textarea {
+  width: 100%; min-height: 36px; padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-secondary); color: var(--text-primary); outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--glow-a); }
+input::placeholder { color: var(--text-tertiary); }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+label.field { display: grid; gap: var(--space-1); font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.fields .wide { grid-column: 1 / -1; }
+
+/* ── View heads, panels, KPIs ──────────────────────────────────────── */
+.view-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); flex-wrap: wrap; }
+.view-head h2 { font-size: clamp(22px, 2.4vw, 30px); font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: var(--space-1); }
+.head-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+.kpi {
+  position: relative; overflow: hidden; padding: var(--space-4) var(--space-5) var(--space-5);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  background: linear-gradient(180deg, var(--bg-secondary), color-mix(in srgb, var(--bg-secondary) 60%, transparent));
+}
+.entering .kpi { animation: rise .6s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.kpi::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--grad); opacity: .0; transition: opacity .3s; }
+.kpi:hover::after { opacity: .9; }
+.kpi-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+.kpi-value { margin-top: var(--space-2); font-size: 30px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi-sub { margin-top: var(--space-1); font-size: 12px; color: var(--text-tertiary); }
+.kpi.warn .kpi-value { color: var(--warn); }
+.kpi.danger .kpi-value { color: var(--danger); }
+.kpi.ok .kpi-value { color: var(--ok); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--space-3); }
+.panel {
+  min-width: 0; padding: var(--space-4) var(--space-5) var(--space-5);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-secondary);
+}
+.entering .panel { animation: rise .6s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms + 120ms); }
+.panel + .panel { margin-top: 0; }
+.stack > * + * { margin-top: var(--space-3); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); min-height: 28px; }
+.panel-head h3 { font-size: 13px; font-weight: 650; letter-spacing: -.01em; }
+.empty-note { padding: var(--space-5) 0; text-align: center; color: var(--text-tertiary); font-size: 13px; }
+
+/* Rows */
+.rows > li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-subtle); min-width: 0; }
+.rows > li:last-child { border-bottom: 0; }
+.rows .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows .end { margin-left: auto; text-align: right; white-space: nowrap; }
+
+.kdot { width: 8px; height: 8px; border-radius: 50%; background: var(--k-raw); box-shadow: 0 0 10px currentColor; flex-shrink: 0; }
+.k-product { color: var(--k-product); } .kdot.k-product { background: var(--k-product); }
+.k-assembly { color: var(--k-assembly); } .kdot.k-assembly { background: var(--k-assembly); }
+.k-part { color: var(--k-part); } .kdot.k-part { background: var(--k-part); }
+.k-raw { color: var(--k-raw); } .kdot.k-raw { background: var(--k-raw); }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: .02em; background: var(--bg-tertiary); color: var(--text-secondary); white-space: nowrap; }
+.pill.open { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.pill.ready { color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 12%, transparent); }
+.pill.shipped { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.pill.ordered { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.pill.received { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.pill.low { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.pill.build { color: var(--k-assembly); background: color-mix(in srgb, var(--k-assembly) 14%, transparent); }
+.pill.buy { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.pill.covered { color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+
+/* Tables */
+.table-wrap { overflow-x: auto; margin: 0 calc(var(--space-5) * -1); padding: 0 var(--space-5); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+th.r, td.r { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr { transition: background .15s; }
+tbody tr:hover { background: color-mix(in srgb, var(--bg-tertiary) 70%, transparent); }
+td .name { display: inline-flex; align-items: center; gap: var(--space-2); }
+td.late { color: var(--danger); }
+td input[type="number"] { width: 90px; min-height: 30px; padding: 2px var(--space-2); text-align: right; }
+
+/* Bars */
+.bars li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: 6px 0; font-size: 13px; }
+.bar { height: 8px; border-radius: 99px; background: var(--bg-tertiary); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: calc(var(--w, 0) * 1%); border-radius: inherit; background: currentColor; box-shadow: 0 0 16px currentColor; transform-origin: left; }
+.entering .bar > i, .entering .split > i { animation: grow .9s var(--ease) both; }
+@keyframes grow { from { transform: scaleX(0); } }
+.split { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--bg-tertiary); }
+.split > i { width: calc(var(--w, 0) * 1%); transform-origin: left; }
+.split .mat { background: var(--k-raw); } .split .lab { background: var(--accent); }
+.legend { display: flex; gap: var(--space-4); margin-top: var(--space-2); font-size: 12px; color: var(--text-secondary); flex-wrap: wrap; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Query peek: the GenosDB query behind a panel */
+.peek { margin-top: var(--space-3); font-size: 12px; }
+.peek summary { cursor: pointer; color: var(--text-tertiary); list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+.peek summary::-webkit-details-marker { display: none; }
+.peek summary::before { content: "{ }"; font-family: var(--mono); font-size: 11px; color: var(--accent); }
+.peek summary:hover { color: var(--text-secondary); }
+.peek pre { margin: var(--space-2) 0 0; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--bg-primary); border: 1px solid var(--border-subtle); font: 12px/1.5 var(--mono); color: var(--accent-2); white-space: pre-wrap; word-break: break-word; }
+
+/* Chips */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 4px 12px; border-radius: 99px; border: 1px solid var(--border-strong); background: none; color: var(--text-secondary); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .2s; }
+.chip:hover { color: var(--text-primary); }
+.chip[aria-pressed="true"] { color: var(--text-primary); background: var(--bg-tertiary); border-color: var(--text-tertiary); }
+
+/* ── Catalog: list + detail ────────────────────────────────────────── */
+.view.catalog { display: grid; grid-template-columns: 300px minmax(0, 1fr); padding: 0; overflow: hidden; }
+.list-col { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border-subtle); background: color-mix(in srgb, var(--bg-secondary) 60%, transparent); }
+.list-head { display: flex; align-items: center; gap: var(--space-2); min-height: var(--band); padding: 0 var(--space-2) 0 var(--space-4); border-bottom: 1px solid var(--border-subtle); color: var(--text-tertiary); }
+.list-head svg { width: 16px; height: 16px; }
+.list-head input.search { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; padding-left: 0; }
+.list-col .chips { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle); }
+.item-list { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-2); }
+.item-list li button {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+  width: 100%; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm);
+  background: none; text-align: left; cursor: pointer; transition: background .15s;
+}
+.item-list li button:hover { background: var(--bg-tertiary); }
+.item-list li button[aria-current="true"] { background: var(--bg-tertiary); box-shadow: inset 2px 0 0 var(--accent); }
+.item-list .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.item-list .s { display: block; font-family: var(--mono); font-size: 11px; color: var(--text-tertiary); }
+.item-list .q { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.item-list .q.low { color: var(--danger); }
+.list-col .peek { padding: 0 var(--space-4) var(--space-3); }
+.detail { min-width: 0; min-height: 0; overflow-y: auto; padding: var(--space-6) clamp(var(--space-4), 3vw, 48px); }
+.detail-empty { display: grid; place-items: center; height: 100%; text-align: center; color: var(--text-tertiary); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-3); }
+.fact { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--border-subtle); background: var(--bg-secondary); }
+.fact b { display: block; font-size: 22px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.fact span { font-size: 12px; color: var(--text-tertiary); }
+.add-row { display: grid; grid-template-columns: minmax(0, 1fr) 100px auto; gap: var(--space-2); margin-top: var(--space-3); }
+
+/* ── Empty hero ────────────────────────────────────────────────────── */
+.hero { display: grid; place-items: center; min-height: 100%; text-align: center; }
+.hero-inner { max-width: 520px; }
+.hero-mark { width: 84px; height: 84px; margin: 0 auto var(--space-5); border-radius: 26px; background: var(--grad); box-shadow: 0 0 80px var(--glow-a); animation: float 6s ease-in-out infinite; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 84'%3E%3Crect width='84' height='84' rx='26'/%3E%3C/svg%3E"); }
+.hero h2 { font-size: 34px; font-weight: 650; letter-spacing: -.035em; margin-bottom: var(--space-3); }
+.hero p { color: var(--text-secondary); margin-bottom: var(--space-5); }
+.hero .head-actions { justify-content: center; }
+@keyframes float { 50% { transform: translateY(-8px) rotate(3deg); } }
+
+/* ── Suppliers radar ───────────────────────────────────────────────── */
+.radar-wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-3); }
+.radar { width: 100%; aspect-ratio: 1; max-height: 520px; display: block; margin: 0 auto; }
+.radar .ring { fill: none; stroke: var(--border-strong); stroke-width: .4; }
+.radar .axis { stroke: var(--border-subtle); stroke-width: .3; }
+.radar .ring-label { fill: var(--text-tertiary); font: 3.4px var(--mono); }
+.radar .sweep { fill: color-mix(in srgb, var(--accent) 14%, transparent); transform-origin: 0 0; animation: spin 6s linear infinite; }
+.radar .home { fill: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.radar .sup { fill: var(--accent-2); filter: drop-shadow(0 0 2.5px var(--accent-2)); transform-box: fill-box; transform-origin: center; }
+.entering .radar .sup { animation: pop .6s var(--ease) both; }
+.radar .sup.match { fill: var(--k-product); filter: drop-shadow(0 0 3px var(--k-product)); }
+.radar .sup-label { fill: var(--text-secondary); font: 3.6px var(--font); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pop { from { transform: scale(0); } }
+.range-row { display: grid; grid-template-columns: minmax(0, 1fr) 70px; align-items: center; gap: var(--space-3); }
+
+/* ── Structure (3D) ────────────────────────────────────────────────── */
+.view.stage-view { padding: 0; overflow: hidden; position: relative; animation: none; }
+.stage { position: absolute; inset: 0; background: radial-gradient(70% 70% at 50% 40%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%); }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.stage canvas.dragging { cursor: grabbing; }
+.stage canvas.pointing { cursor: pointer; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.labels span {
+  position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 99px;
+  font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--text-primary);
+  background: color-mix(in srgb, var(--bg-primary) 70%, transparent); border: 1px solid var(--border-subtle);
+  transform: translate(calc(var(--x, -999) * 1px - 50%), calc(var(--y, -999) * 1px - 100% - 14px));
+  opacity: 0; transition: opacity .25s;
+}
+.labels span.on { opacity: var(--o, 1); }
+.labels span.hot { border-color: var(--text-tertiary); z-index: 1; }
+.stage-top { position: absolute; top: var(--space-4); left: var(--space-4); right: var(--space-4); display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); pointer-events: none; }
+.stage-top > * { pointer-events: auto; }
+.glass { background: var(--bg-glass); backdrop-filter: blur(16px) saturate(1.4); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.stage-title { padding: var(--space-3) var(--space-4); }
+.stage-title h2 { font-size: 15px; font-weight: 650; }
+.stage-title p { font-size: 12px; color: var(--text-tertiary); }
+.stage-title .chips { margin-top: var(--space-2); }
+.stage-info { position: absolute; right: var(--space-4); top: var(--space-4); width: min(300px, calc(100% - 32px)); padding: var(--space-4); animation: rise .35s var(--ease); }
+.stage-info h3 { font-size: 15px; margin-bottom: var(--space-1); }
+.stage-info dl { display: grid; grid-template-columns: auto auto; gap: 4px var(--space-4); margin: var(--space-3) 0; font-size: 13px; }
+.stage-info dt { color: var(--text-tertiary); }
+.stage-info dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.stage-legend { position: absolute; left: var(--space-4); bottom: var(--space-4); padding: var(--space-2) var(--space-4); display: flex; gap: var(--space-4); flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); }
+.stage-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.stage-hint { position: absolute; right: var(--space-4); bottom: var(--space-4); font-size: 12px; color: var(--text-tertiary); }
+
+/* Fallback: the structure as a CSS tree */
+.tree { position: absolute; inset: 0; overflow: auto; padding: 130px var(--space-6) 90px; }
+.tree ul { padding-left: 26px; position: relative; }
+.tree > ul { padding-left: 0; }
+.tree li { position: relative; padding: 5px 0 5px 22px; }
+.tree > ul > li { padding-left: 0; }
+.tree li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--border-strong); }
+.tree li::after { content: ""; position: absolute; left: 0; top: 19px; width: 18px; height: 1px; background: var(--border-strong); }
+.tree li:last-child::before { bottom: auto; height: 19px; }
+.tree > ul > li::before, .tree > ul > li::after { display: none; }
+.tree .node {
+  display: inline-flex; align-items: center; gap: var(--space-2); padding: 5px 12px 5px 10px; border-radius: 99px;
+  border: 1px solid var(--border-subtle); background: var(--bg-secondary); font-size: 13px; cursor: pointer;
+  transition: border-color .2s, transform .2s;
+}
+.entering .tree .node { animation: rise .5s var(--ease) both; animation-delay: calc(var(--i, 0) * 25ms); }
+.tree .node:hover { border-color: currentColor; transform: translateX(3px); }
+.tree .node .t { color: var(--text-primary); }
+.tree .node .qty { font-family: var(--mono); font-size: 11px; color: var(--text-tertiary); }
+.tree .node.low { border-color: color-mix(in srgb, var(--danger) 60%, transparent); }
+
+/* ── Dialogs ───────────────────────────────────────────────────────── */
+dialog {
+  width: min(520px, calc(100vw - var(--space-6))); padding: var(--space-6);
+  background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+  color: var(--text-primary); box-shadow: var(--shadow);
+}
+dialog[open] { animation: dialog-in .3s var(--ease); }
+dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(4px); }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.modal-title { font-size: 20px; font-weight: 650; letter-spacing: -.02em; margin-bottom: var(--space-1); }
+.modal-hint { font-size: 13px; color: var(--text-secondary); margin-bottom: var(--space-5); }
+.modal-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-5); }
+#item-form[data-kind="raw"] .only-made, #item-form:not([data-kind="raw"]) .only-raw,
+#item-form:not([data-kind="product"]) .only-product { display: none; }
+#qty-form:not([data-mode="receive"]) .only-receive { display: none; }
+.preview { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--bg-secondary); border: 1px solid var(--border-subtle); font-size: 13px; max-height: 220px; overflow-y: auto; }
+.preview:empty { display: none; }
+.preview h4 { margin: 0 0 var(--space-2); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
+.preview .bad { color: var(--danger); }
+
+/* ── Toasts (GenosDB canonical) ────────────────────────────────────── */
+.toast-stack { position: fixed; inset: auto; right: var(--space-5); bottom: calc(var(--band) + var(--space-4)); margin: 0; padding: 0; border: none; background: none; display: flex; flex-direction: column; gap: var(--space-3); overflow: visible; }
+.toast { display: flex; align-items: center; gap: var(--space-3); min-width: 280px; max-width: 380px; padding: 14px 18px; background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); border-left: 3px solid var(--text-tertiary); border-radius: var(--radius-md); box-shadow: var(--shadow); font-size: 14px; font-weight: 600; cursor: pointer; animation: toast-in .3s ease; transition: opacity .4s, transform .4s; }
+.toast-icon { flex: 0 0 18px; text-align: center; font-size: 18px; line-height: 1; color: var(--text-tertiary); }
+.toast-text { flex: 1; min-width: 0; }
+.toast.success { border-left-color: var(--ok); } .toast.success .toast-icon { color: var(--ok); }
+.toast.error { border-left-color: var(--danger); } .toast.error .toast-icon { color: var(--danger); }
+.toast.warning { border-left-color: var(--warn); } .toast.warning .toast-icon { color: var(--warn); }
+.toast:not(:last-child) { opacity: .6; }
+.toast.out { opacity: 0; transform: translateX(20px); }
+@keyframes toast-in { from { opacity: 0; transform: translateX(100%); } }
+
+@media (max-width: 820px) {
+  .body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .rail { order: 2; flex-direction: row; justify-content: space-around; padding: var(--space-1); border-right: 0; border-top: 1px solid var(--border-subtle); overflow-x: auto; }
+  .nav-btn[aria-current="page"]::before { left: 22%; right: 22%; top: -4px; bottom: auto; width: auto; height: 3px; }
+  .view.catalog { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 38vh) minmax(0, 1fr); }
+  .list-col { border-right: 0; border-bottom: 1px solid var(--border-subtle); }
+  .radar-wrap { grid-template-columns: minmax(0, 1fr); }
+  .brand-sub { display: none; }
+  .fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <h1>Forja</h1>
+      <span class="brand-sub" id="workshop-name"></span>
+    </div>
+    <div class="session">
+      <button class="icon-btn" id="invite-btn" title="Copy a link that opens this workshop on another device" aria-label="Copy invite link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+      </button>
+      <button class="icon-btn" id="settings-btn" title="Workshop settings" aria-label="Workshop settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="body">
+    <nav class="rail" aria-label="Views">
+      <button class="nav-btn" data-view="overview" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span>Overview</span>
+      </button>
+      <button class="nav-btn" data-view="catalog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+        <span>Catalog</span>
+      </button>
+      <button class="nav-btn" data-view="orders">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h8M9 17h5"/></svg>
+        <span>Orders</span>
+      </button>
+      <button class="nav-btn" data-view="planning">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 6-7"/></svg>
+        <span>Planning</span>
+      </button>
+      <button class="nav-btn" data-view="suppliers">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/></svg>
+        <span>Suppliers</span>
+      </button>
+      <button class="nav-btn" data-view="structure">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><circle cx="12" cy="13" r="2"/><path d="M12 7.5V11M10.5 14.3l-4 2M13.5 14.3l4 2"/></svg>
+        <span>Structure</span>
+      </button>
+    </nav>
+
+    <div class="main">
+      <main class="content" id="content">
+        <section class="view" id="view-overview"></section>
+
+        <section class="view catalog" id="view-catalog" hidden>
+          <aside class="list-col">
+            <div class="list-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input id="catalog-search" class="search" type="text" placeholder="Search parts and materials…" aria-label="Search the catalog" autocomplete="off">
+              <button class="icon-btn" id="new-item-btn" title="New item" aria-label="New item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
+            <div class="chips" id="kind-chips"></div>
+            <ul class="item-list" id="item-list"></ul>
+            <div id="catalog-peek"></div>
+          </aside>
+          <div class="detail" id="item-detail"></div>
+        </section>
+
+        <section class="view" id="view-orders" hidden></section>
+        <section class="view" id="view-planning" hidden></section>
+        <section class="view" id="view-suppliers" hidden></section>
+
+        <section class="view stage-view" id="view-structure" hidden>
+          <div class="stage" id="stage">
+            <canvas id="gpu" aria-label="Bill of materials in 3D"></canvas>
+            <div class="labels" id="labels"></div>
+            <div class="tree" id="tree" hidden></div>
+          </div>
+          <div class="stage-top">
+            <div class="stage-title glass">
+              <h2>Product structure</h2>
+              <p id="stage-sub">Every bill of materials, as one graph</p>
+              <div class="chips" id="graph-chips"></div>
+            </div>
+          </div>
+          <div class="stage-info glass" id="graph-info" hidden></div>
+          <div class="stage-legend glass">
+            <span><i class="kdot k-product"></i>Product</span>
+            <span><i class="kdot k-assembly"></i>Assembly</span>
+            <span><i class="kdot k-part"></i>Part</span>
+            <span><i class="kdot k-raw"></i>Material</span>
+          </div>
+          <p class="stage-hint" id="stage-hint"></p>
+        </section>
+      </main>
+
+      <footer class="statusbar">
+        <span id="status-left" class="mono"></span>
+        <span id="presence" class="presence">0 peers</span>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<!-- Item -->
+<dialog id="item-modal">
+  <form method="dialog" id="item-form" data-kind="raw">
+    <h2 class="modal-title" id="item-modal-title">New item</h2>
+    <p class="modal-hint">Materials are bought. Parts, assemblies and products are made from components.</p>
+    <div class="fields">
+      <label class="field wide">Name<input type="text" name="name" required maxlength="80"></label>
+      <label class="field">SKU<input type="text" name="sku" required maxlength="24"></label>
+      <label class="field">Kind
+        <select name="kind">
+          <option value="raw">Material</option>
+          <option value="part">Part</option>
+          <option value="assembly">Assembly</option>
+          <option value="product">Product</option>
+        </select>
+      </label>
+      <label class="field">Unit<input type="text" name="unit" value="pcs" maxlength="8"></label>
+      <label class="field only-raw">Purchase price (€ / unit)<input type="number" name="cost" min="0" step="0.01" value="0"></label>
+      <label class="field only-made">Labour (minutes / unit)<input type="number" name="labor" min="0" step="0.5" value="0"></label>
+      <label class="field only-product">Sale price (€)<input type="number" name="price" min="0" step="1" value="0"></label>
+      <label class="field">Minimum stock<input type="number" name="reorder" min="0" step="any" value="0"></label>
+      <label class="field only-raw">Lead time (days)<input type="number" name="leadDays" min="0" step="1" value="7"></label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" value="ok">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Quantity: build, receive, produce -->
+<dialog id="qty-modal">
+  <form method="dialog" id="qty-form" data-mode="build">
+    <h2 class="modal-title" id="qty-title"></h2>
+    <p class="modal-hint" id="qty-hint"></p>
+    <div class="fields">
+      <label class="field">Quantity<input type="number" name="qty" min="0.01" step="any" value="1" required></label>
+      <label class="field only-receive">Unit cost (€)<input type="number" name="unitCost" min="0" step="0.01" value="0"></label>
+    </div>
+    <div class="preview" id="qty-preview"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" value="ok" id="qty-ok">Confirm</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Customer order -->
+<dialog id="order-modal">
+  <form method="dialog" id="order-form">
+    <h2 class="modal-title">New customer order</h2>
+    <p class="modal-hint">It enters the material plan as soon as it is saved, on every device of the workshop.</p>
+    <div class="fields">
+      <label class="field wide">Product<select name="product" required></select></label>
+      <label class="field">Quantity<input type="number" name="qty" min="1" step="1" value="1" required></label>
+      <label class="field">Unit price (€)<input type="number" name="price" min="0" step="1" value="0"></label>
+      <label class="field">Customer<input type="text" name="customer" required maxlength="60"></label>
+      <label class="field">Due<input type="date" name="due" required></label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" value="ok">Create order</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Settings -->
+<dialog id="settings-modal">
+  <form method="dialog" id="settings-form">
+    <h2 class="modal-title">Workshop</h2>
+    <p class="modal-hint">Labour rate and overhead feed every cost; the location centres the supplier search.</p>
+    <div class="fields">
+      <label class="field wide">Name<input type="text" name="name" required maxlength="60"></label>
+      <label class="field">Labour rate (€ / hour)<input type="number" name="laborRate" min="0" step="0.5"></label>
+      <label class="field">Overhead on labour (%)<input type="number" name="overhead" min="0" step="1"></label>
+      <label class="field wide">City<input type="text" name="city" maxlength="40"></label>
+      <label class="field">Latitude<input type="number" name="latitude" step="any" min="-90" max="90"></label>
+      <label class="field">Longitude<input type="number" name="longitude" step="any" min="-180" max="180"></label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" value="ok">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Confirm -->
+<dialog id="confirm-modal">
+  <h2 class="modal-title" id="confirm-title"></h2>
+  <p class="modal-hint" id="confirm-text"></p>
+  <form method="dialog" class="modal-actions">
+    <button value="cancel" class="btn ghost">Cancel</button>
+    <button value="ok" id="confirm-ok" class="btn danger"></button>
+  </form>
+</dialog>
+
+<div id="toasts" class="toast-stack" role="status" aria-live="polite" popover="manual"></div>
+
+<script type="module">
+/*
+ * Forja — a workshop ERP on GenosDB, in one file.
+ *
+ * GenosDB methods demonstrated:
+ *   gdb(room, { rtc: true })          one room per workshop (?room=), every device a full replica
+ *   db.map({}, callback)              one realtime subscription for the life of the page → the model
+ *   db.map({ query, field, order })   one-shot queries:
+ *       $text $like $startsWith $or  catalog search          $in $lt $between  orders by status and due date
+ *       $edge                        components of an item, cycle check of a bill of materials
+ *       $near $in                    suppliers of a material within a radius of the workshop
+ *       field: 'at' (FIFO)           an item's lots, oldest first
+ *   db.put / db.remove                every write a whole value (spread the old one)
+ *   db.link / db.unlink               the bill of materials as a graph: item → line → component
+ *   db.room 'peer:join' / 'peer:leave'  presence
+ *
+ * Stock is never a counter: every receipt is a lot node, every withdrawal an issue node,
+ * so two devices drawing on one material at the same time never overwrite each other.
+ */
+import { gdb } from 'https://cdn.jsdelivr.net/npm/genosdb@0.39.0/dist/index.min.js'
+
+// ── Room ─────────────────────────────────────────────────────────────────────
+const params = new URLSearchParams(location.search)
+const room = params.get('room') ?? localStorage.getItem('forja.room') ?? `forja-${crypto.randomUUID().slice(0, 8)}`
+if (!params.get('room')) { params.set('room', room); history.replaceState(null, '', `?${params}`) }
+localStorage.setItem('forja.room', room)
+
+const db = await gdb(room, { rtc: true })
+
+// ── Small helpers ────────────────────────────────────────────────────────────
+const $ = (selector, root = document) => root.querySelector(selector)
+const SVG_NS = 'http://www.w3.org/2000/svg'
+
+/** Builds an element; `text` sets textContent, `on*` adds listeners, `vars` sets CSS custom properties. */
+const make = ns => (tag, attrs = {}, ...kids) => {
+  const el = ns ? document.createElementNS(ns, tag) : document.createElement(tag)
+  for (const [key, value] of Object.entries(attrs ?? {})) {
+    if (value == null || value === false) continue
+    if (key === 'text') el.textContent = value
+    else if (key === 'vars') { for (const [name, v] of Object.entries(value)) if (v != null) el.style.setProperty(`--${name}`, v) }
+    else if (key.startsWith('on')) el.addEventListener(key.slice(2), value)
+    else el.setAttribute(key, value === true ? '' : value)
+  }
+  el.append(...kids.flat(Infinity).filter(kid => kid != null && kid !== false))
+  return el
+}
+const h = make(null)
+const s = make(SVG_NS)
+
+const DAY = 864e5
+const KINDS = ['product', 'assembly', 'part', 'raw']
+const KIND_LABEL = { product: 'Product', assembly: 'Assembly', part: 'Part', raw: 'Material' }
+const DEFAULT_SETTINGS = { name: 'My workshop', laborRate: 30, overhead: 30, city: 'Madrid', location: { latitude: 40.4168, longitude: -3.7038 } }
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+
+const moneyFmt = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' })
+const money0Fmt = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+const numFmt = new Intl.NumberFormat('en-IE', { maximumFractionDigits: 2 })
+const pctFmt = new Intl.NumberFormat('en-IE', { style: 'percent', maximumFractionDigits: 1 })
+const money = v => moneyFmt.format(v || 0)
+const money0 = v => money0Fmt.format(v || 0)
+const num = v => numFmt.format(Math.abs(v) < 1e-9 ? 0 : v)
+const qtyOf = (v, item) => `${num(v)} ${item?.unit ?? ''}`.trim()
+const startOfDay = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime() }
+const fmtDate = ms => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+const relDays = ms => {
+  const days = Math.round((startOfDay(ms) - startOfDay(Date.now())) / DAY)
+  return days === 0 ? 'today' : days > 0 ? `in ${days} d` : `${-days} d late`
+}
+const isoDay = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const push = (map, key, value) => (map.get(key) ?? map.set(key, []).get(key)).push(value)
+const add = (map, key, value) => map.set(key, (map.get(key) ?? 0) + value)
+const shortId = () => crypto.randomUUID().slice(0, 8)
+const docNumber = prefix => `${prefix}-${Date.now().toString(36).slice(-4).toUpperCase()}${Math.floor(Math.random() * 36).toString(36).toUpperCase()}`
+const EPS = 1e-6
+
+/** Great-circle distance in km. */
+const haversine = (a, b) => {
+  const rad = Math.PI / 180, dLat = (b.latitude - a.latitude) * rad, dLon = (b.longitude - a.longitude) * rad
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(dLon / 2) ** 2
+  return 12742 * Math.asin(Math.sqrt(x))
+}
+
+/** One-shot GenosDB read: resolves to the result nodes. */
+const query = async options => (await db.map({ ...options, realtime: false })).results ?? []
+
+/** The query behind a panel, shown on demand. */
+const openPeeks = new Set()
+const peek = (options, label = 'GenosDB query') => {
+  const key = `${ui.view}:${label}`
+  const details = h('details', { class: 'peek', open: openPeeks.has(key) }, h('summary', { text: label }), h('pre', { text: JSON.stringify(options, null, 2) }))
+  details.addEventListener('toggle', () => details.open ? openPeeks.add(key) : openPeeks.delete(key))
+  return details
+}
+
+// ── Toast & confirm (GenosDB canonical) ──────────────────────────────────────
+const toastsEl = $('#toasts')
+const TOAST_ICONS = { info: 'ⓘ', success: '✓', error: '✕', warning: '!' }
+const dropToast = node => {
+  node.classList.add('out')
+  setTimeout(() => { node.remove(); if (!toastsEl.children.length && toastsEl.matches(':popover-open')) toastsEl.hidePopover() }, 400)
+}
+/** @param {string} message @param {'info'|'success'|'error'|'warning'} [kind] */
+const toast = (message, kind = 'info') => {
+  const node = h('div', { class: `toast ${kind}`, onclick: () => dropToast(node) },
+    h('span', { class: 'toast-icon', 'aria-hidden': 'true', text: TOAST_ICONS[kind] ?? TOAST_ICONS.info }),
+    h('span', { class: 'toast-text', text: message }))
+  if (!toastsEl.matches(':popover-open')) toastsEl.showPopover()
+  toastsEl.append(node)
+  while (toastsEl.children.length > 3) toastsEl.firstElementChild.remove()
+  setTimeout(() => node.isConnected && dropToast(node), kind === 'error' ? 6000 : 3200)
+}
+/** @returns {Promise<boolean>} */
+const confirmAction = ({ title, body, confirmLabel }) => new Promise(resolve => {
+  const modal = $('#confirm-modal')
+  $('#confirm-title').textContent = title
+  $('#confirm-text').textContent = body
+  $('#confirm-ok').textContent = confirmLabel
+  modal.addEventListener('close', () => resolve(modal.returnValue === 'ok'), { once: true })
+  modal.returnValue = ''
+  modal.showModal()
+})
+/** Opens a form dialog; resolves to its fields, or null when cancelled. */
+const openForm = (modal, setup) => new Promise(resolve => {
+  const form = modal.querySelector('form')
+  form.reset()
+  setup?.(form)
+  modal.addEventListener('close', () => resolve(modal.returnValue === 'ok' ? Object.fromEntries(new FormData(form)) : null), { once: true })
+  modal.returnValue = ''
+  modal.showModal()
+})
+
+// ── The model: one subscription, derived once a frame ────────────────────────
+const store = new Map()
+let model = null
+let dirty = false
+
+const markDirty = () => {
+  if (dirty) return
+  dirty = true
+  requestAnimationFrame(() => {
+    dirty = false
+    model = derive()
+    renderActive()
+  })
+}
+
+db.map({}, ({ id, value, action }) => {
+  if (action === 'removed' || value == null) store.delete(id)
+  else store.set(id, value)
+  markDirty()
+})
+
+/** Everything the views show, computed from the replica. */
+const derive = () => {
+  const items = new Map(), boms = [], lots = [], issues = [], orders = [], pos = [], suppliers = []
+  let settings = DEFAULT_SETTINGS
+  for (const [id, value] of store) {
+    const node = { ...value, id }
+    switch (value?.type) {
+      case 'item': items.set(id, node); break
+      case 'bom': boms.push(node); break
+      case 'lot': lots.push(node); break
+      case 'issue': issues.push(node); break
+      case 'order': orders.push(node); break
+      case 'po': pos.push(node); break
+      case 'supplier': suppliers.push(node); break
+      case 'settings': settings = { ...DEFAULT_SETTINGS, ...value }; break
+    }
+  }
+
+  const children = new Map(), parents = new Map()
+  for (const line of boms) {
+    if (!items.has(line.parent) || !items.has(line.child)) continue
+    push(children, line.parent, line)
+    push(parents, line.child, line)
+  }
+
+  // Stock: lots minus what was issued from each, oldest first
+  // Stock of an item is its lots minus its issues, whichever lot each writer named:
+  // two devices drawing on one lot at once then converge instead of overstating stock.
+  const issuedOf = new Map()
+  for (const issue of issues) add(issuedOf, issue.item, issue.qty)
+  const lotsBy = new Map()
+  for (const lot of lots) push(lotsBy, lot.item, { ...lot, left: lot.qty })
+  const stock = new Map()
+  for (const [id, list] of lotsBy) {
+    list.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))
+    let used = issuedOf.get(id) ?? 0
+    for (const lot of list) { const take = Math.min(lot.qty, used); lot.left = lot.qty - take; used -= take }
+    stock.set(id, list.reduce((sum, lot) => sum + lot.qty, 0) - (issuedOf.get(id) ?? 0))
+  }
+  const stockOf = id => stock.get(id) ?? -(issuedOf.get(id) ?? 0)
+  const reserved = new Map()
+  for (const order of orders) if (order.status === 'ready') add(reserved, order.item, order.qty)
+  const freeOf = id => Math.max(0, stockOf(id) - (reserved.get(id) ?? 0))
+  const onOrder = new Map()
+  for (const po of pos) if (po.status === 'ordered') add(onOrder, po.item, po.qty)
+
+  // Standard cost, rolled up the bill of materials
+  const perMinute = (settings.laborRate * (1 + settings.overhead / 100)) / 60
+  const costs = new Map()
+  const costOf = (id, trail = new Set()) => {
+    if (costs.has(id)) return costs.get(id)
+    const item = items.get(id)
+    if (!item || trail.has(id)) return { material: 0, labor: 0, total: 0 }
+    trail.add(id)
+    const lines = children.get(id) ?? []
+    const material = lines.length ? lines.reduce((sum, line) => sum + line.qty * costOf(line.child, trail).total, 0) : (item.kind === 'raw' ? item.cost ?? 0 : 0)
+    const labor = item.kind === 'raw' ? 0 : (item.labor ?? 0) * perMinute
+    trail.delete(id)
+    const cost = { material, labor, total: material + labor }
+    costs.set(id, cost)
+    return cost
+  }
+
+  // Low-level code: the deepest place an item appears in any structure
+  const levels = new Map()
+  const levelOf = (id, trail = new Set()) => {
+    if (levels.has(id)) return levels.get(id)
+    if (trail.has(id)) return 0
+    trail.add(id)
+    const level = Math.max(0, ...(parents.get(id) ?? []).map(line => levelOf(line.parent, trail) + 1))
+    trail.delete(id)
+    levels.set(id, level)
+    return level
+  }
+
+  // Reorder points from the last 30 days of consumption
+  const since = Date.now() - 30 * DAY
+  const used = new Map()
+  for (const issue of issues) if (issue.at >= since && issue.reason !== 'ship') add(used, issue.item, issue.qty)
+  const suppliersOf = id => suppliers.filter(sup => sup.supplies?.includes(id))
+  const leadOf = item => item?.leadDays ?? Math.min(14, ...suppliersOf(item?.id).map(sup => sup.leadDays ?? 7))
+  const dailyOf = id => (used.get(id) ?? 0) / 30
+  const ropOf = id => {
+    const item = items.get(id)
+    return Math.max(item?.reorder ?? 0, Math.ceil(dailyOf(id) * leadOf(item) * 1.25 * 100) / 100)
+  }
+  const lowOf = id => {
+    const item = items.get(id), rop = ropOf(id)
+    return item?.kind === 'raw' && rop > 0 && freeOf(id) + (onOrder.get(id) ?? 0) <= rop
+  }
+
+  const inventoryValue = [...lotsBy.values()].flat().reduce((sum, lot) => sum + lot.left * (lot.unitCost ?? 0), 0)
+  const valueByKind = Object.fromEntries(KINDS.map(kind => [kind, 0]))
+  for (const [id, list] of lotsBy) {
+    const kind = items.get(id)?.kind
+    if (kind) valueByKind[kind] += list.reduce((sum, lot) => sum + lot.left * (lot.unitCost ?? 0), 0)
+  }
+
+  const m = {
+    items, boms, lots, issues, orders, pos, suppliers, settings, children, parents, lotsBy,
+    stockOf, freeOf, reservedOf: id => reserved.get(id) ?? 0, onOrderOf: id => onOrder.get(id) ?? 0,
+    costOf, levelOf, ropOf, lowOf, dailyOf, leadOf, suppliersOf, inventoryValue, valueByKind, perMinute
+  }
+  m.mrp = planMaterials(m)
+  return m
+}
+
+/**
+ * Material requirements planning: open orders exploded level by level (low-level code),
+ * netted against free stock and what is already on order.
+ */
+const planMaterials = m => {
+  const gross = new Map()
+  for (const order of m.orders) if (order.status === 'open') add(gross, order.item, order.qty)
+  const rows = []
+  const byLevel = [...m.items.values()].sort((a, b) => m.levelOf(a.id) - m.levelOf(b.id) || a.name.localeCompare(b.name))
+  for (const item of byLevel) {
+    const need = gross.get(item.id) ?? 0
+    if (need < EPS) continue
+    const onHand = m.freeOf(item.id), onOrder = m.onOrderOf(item.id)
+    const lines = m.children.get(item.id) ?? []
+    const made = item.kind !== 'raw' && lines.length > 0
+    const net = Math.max(0, need - onHand - (made ? 0 : onOrder))
+    if (made && net > EPS) for (const line of lines) add(gross, line.child, line.qty * net)
+    rows.push({ item, level: m.levelOf(item.id), gross: need, onHand, onOrder, net, action: net < EPS ? 'covered' : made ? 'build' : 'buy' })
+  }
+  return rows
+}
+
+/**
+ * What it takes to build `qty` of an item: the builds in order (components first)
+ * and the materials missing. Free stock of each component is used before building it.
+ */
+const planBuild = (m, rootId, qty) => {
+  const free = new Map(), steps = [], short = new Map()
+  const freeOf = id => free.has(id) ? free.get(id) : m.freeOf(id)
+  const need = (id, amount) => {
+    const have = freeOf(id), take = Math.min(have, amount)
+    free.set(id, have - take)
+    const rest = amount - take
+    if (rest < EPS) return
+    const lines = m.children.get(id) ?? []
+    if (m.items.get(id)?.kind === 'raw' || !lines.length) return add(short, id, rest)
+    for (const line of lines) need(line.child, line.qty * rest)
+    steps.push({ id, qty: rest })
+  }
+  for (const line of m.children.get(rootId) ?? []) need(line.child, line.qty * qty)
+  steps.push({ id: rootId, qty })
+  return { steps, short }
+}
+
+/** Every raw material in one unit of an item, summed across levels. */
+const explode = (m, id, qty = 1, out = new Map(), trail = new Set()) => {
+  if (trail.has(id)) return out
+  const lines = m.children.get(id) ?? []
+  if (!lines.length) return add(out, id, qty), out
+  trail.add(id)
+  for (const line of lines) explode(m, line.child, qty * line.qty, out, trail)
+  trail.delete(id)
+  return out
+}
+
+// ── Writes: stock moves through lots (FIFO) ──────────────────────────────────
+/** A ledger over the current lots, so a chain of builds sees its own output before the replica does. */
+const createLedger = m => {
+  const lots = new Map([...m.lotsBy].map(([id, list]) => [id, list.map(lot => ({ ...lot }))]))
+  const writes = []
+  const consume = (item, qty, reason, ref) => {
+    let rest = qty, cost = 0
+    for (const lot of lots.get(item) ?? []) {
+      if (rest < EPS) break
+      const take = Math.min(lot.left, rest)
+      if (take < EPS) continue
+      lot.left -= take
+      rest -= take
+      cost += take * (lot.unitCost ?? 0)
+      writes.push(db.put({ type: 'issue', item, lot: lot.id, qty: take, unitCost: lot.unitCost ?? 0, reason, ref, at: Date.now() }, `issue:${shortId()}${shortId()}`))
+    }
+    if (rest > EPS) throw new Error(`Not enough ${m.items.get(item)?.name ?? item}`)
+    return cost
+  }
+  const receive = (item, qty, unitCost, source, ref) => {
+    const id = `lot:${shortId()}${shortId()}`
+    const lot = { type: 'lot', item, qty, unitCost, source, ref, at: Date.now() }
+    push(lots, item, { ...lot, id, left: qty })
+    writes.push(db.put(lot, id))
+  }
+  return { consume, receive, flush: () => Promise.all(writes) }
+}
+
+/** Builds the steps of a plan, consuming components FIFO; returns the cost of the last step. */
+const runBuild = async (m, plan, ref) => {
+  const ledger = createLedger(m)
+  let last = 0
+  for (const { id, qty } of plan.steps) {
+    const material = (m.children.get(id) ?? []).reduce((sum, line) => sum + ledger.consume(line.child, line.qty * qty, 'build', ref ?? id), 0)
+    const labor = (m.items.get(id)?.labor ?? 0) * m.perMinute * qty
+    last = (material + labor) / qty
+    ledger.receive(id, qty, last, 'build', ref ?? id)
+  }
+  await ledger.flush()
+  return last
+}
+
+const shortText = (m, short) => [...short].map(([id, qty]) => `${qtyOf(qty, m.items.get(id))} ${m.items.get(id)?.name ?? id}`).join(', ')
+
+// ── Actions ──────────────────────────────────────────────────────────────────
+const actions = {
+  async editItem (id) {
+    const current = id ? model.items.get(id) : null
+    const data = await openForm($('#item-modal'), form => {
+      $('#item-modal-title').textContent = current ? `Edit ${current.name}` : 'New item'
+      const kind = current?.kind ?? (ui.kinds.size === 1 ? [...ui.kinds][0] : 'raw')
+      form.dataset.kind = kind
+      for (const [key, value] of Object.entries({ unit: 'pcs', cost: 0, labor: 0, price: 0, reorder: 0, leadDays: 7, ...current, kind }))
+        if (form.elements[key]) form.elements[key].value = value ?? ''
+    })
+    if (!data) return
+    const item = {
+      ...current, type: 'item', name: data.name.trim(), sku: data.sku.trim().toUpperCase(), kind: data.kind, unit: data.unit.trim() || 'pcs',
+      cost: Number(data.cost) || 0, labor: Number(data.labor) || 0, price: Number(data.price) || 0,
+      reorder: Number(data.reorder) || 0, leadDays: Number(data.leadDays) || 7
+    }
+    delete item.id
+    const newId = id ?? `item:${shortId()}`
+    await db.put(item, newId)
+    ui.itemId = newId
+    toast(current ? 'Item saved' : `${item.name} added to the catalog`, 'success')
+    if (ui.view !== 'catalog') go('catalog')
+    else renderCatalogList()
+  },
+
+  async deleteItem (id) {
+    const item = model.items.get(id)
+    if (!await confirmAction({ title: `Delete ${item.name}?`, body: 'Its bill-of-materials lines go with it, on every device. Lots and past orders stay.', confirmLabel: 'Delete' })) return
+    const lines = [...(model.children.get(id) ?? []), ...(model.parents.get(id) ?? [])]
+    await Promise.all(lines.map(line => actions.unlinkLine(line, true)))
+    await db.remove(id)
+    ui.itemId = null
+    toast(`${item.name} deleted`, 'success')
+  },
+
+  /** A bill-of-materials line: its own node (edges carry no quantity), linked item → line → component. */
+  async addLine (parent, child, qty) {
+    if (!child || !(qty > 0)) return toast('Choose a component and a quantity', 'warning')
+    if (child === parent) return toast('An item cannot contain itself', 'error')
+    // $edge: does the component already contain the item somewhere below it?
+    const cycle = await query({ query: { id: child, $edge: { id: parent } } })
+    if (cycle.length) return toast(`${model.items.get(child).name} already contains ${model.items.get(parent).name}: that would be a loop`, 'error')
+    const id = `bom:${parent}>${child}`
+    await db.put({ type: 'bom', parent, child, qty }, id)
+    await db.link(parent, id)
+    await db.link(id, child)
+    toast(`${model.items.get(child).name} added`, 'success')
+  },
+
+  async setLineQty (line, qty) {
+    if (!(qty > 0)) return
+    const { id, ...value } = line
+    await db.put({ ...value, qty }, id)
+  },
+
+  async unlinkLine (line, quiet) {
+    await db.unlink(line.parent, line.id)
+    await db.unlink(line.id, line.child)
+    await db.remove(line.id)
+    if (!quiet) toast('Component removed', 'success')
+  },
+
+  async receive (itemId, po) {
+    const item = model.items.get(itemId)
+    const data = await openQty({
+      mode: 'receive', title: `Receive ${item.name}`,
+      hint: po ? `Purchase order ${po.number} from ${po.supplierName ?? 'the supplier'}.` : 'A new lot, valued at its own cost. Withdrawals take the oldest lots first.',
+      qty: po?.qty ?? 1, unitCost: po?.unitCost ?? item.cost ?? model.costOf(itemId).total
+    })
+    if (!data) return
+    const qty = Number(data.qty), unitCost = Number(data.unitCost) || 0
+    const ledger = createLedger(model)
+    ledger.receive(itemId, qty, unitCost, po ? 'purchase' : 'receipt', po?.id)
+    await ledger.flush()
+    if (po) {
+      const { id, ...value } = po
+      await db.put({ ...value, status: 'received', receivedAt: Date.now(), qty }, id)
+    }
+    toast(`${qtyOf(qty, item)} of ${item.name} in stock`, 'success')
+  },
+
+  async build (itemId) {
+    const item = model.items.get(itemId)
+    const preview = qty => {
+      const plan = planBuild(model, itemId, qty)
+      return [
+        h('h4', { text: 'Plan' }),
+        h('ul', { class: 'rows' }, plan.steps.map(step => h('li', {},
+          h('i', { class: `kdot k-${model.items.get(step.id)?.kind}` }),
+          h('span', { class: 'grow', text: `Build ${qtyOf(step.qty, model.items.get(step.id))} ${model.items.get(step.id)?.name}` })))),
+        plan.short.size ? h('p', { class: 'bad', text: `Missing: ${shortText(model, plan.short)}` }) : null
+      ]
+    }
+    const data = await openQty({ mode: 'build', title: `Build ${item.name}`, hint: 'Components in stock are used first; missing sub-assemblies are built on the way.', qty: 1, preview })
+    if (!data) return
+    const qty = Number(data.qty)
+    const plan = planBuild(model, itemId, qty)
+    if (plan.short.size) return toast(`Cannot build: missing ${shortText(model, plan.short)}`, 'error')
+    try {
+      const unit = await runBuild(model, plan)
+      toast(`${qtyOf(qty, item)} ${item.name} built at ${money(unit)} each`, 'success')
+    } catch (error) { toast(error.message, 'error') }
+  },
+
+  async newOrder () {
+    const products = [...model.items.values()].filter(item => item.kind === 'product')
+    if (!products.length) return toast('Add a product to the catalog first', 'warning')
+    const data = await openForm($('#order-modal'), form => {
+      const select = form.elements.namedItem('product')
+      select.replaceChildren(...products.map(item => h('option', { value: item.id, text: `${item.name} — ${money0(item.price)}` })))
+      form.elements.price.value = products[0].price ?? 0
+      select.onchange = () => { form.elements.price.value = model.items.get(select.value)?.price ?? 0 }
+      form.elements.due.value = isoDay(Date.now() + 14 * DAY)
+    })
+    if (!data) return
+    const dueAt = new Date(`${data.due}T12:00:00`).getTime()
+    await db.put({
+      type: 'order', number: docNumber('SO'), item: data.product, qty: Number(data.qty), price: Number(data.price) || 0,
+      customer: data.customer.trim(), due: data.due, dueAt, status: 'open', createdAt: Date.now()
+    }, `order:${shortId()}`)
+    toast('Order created — it is in the material plan now', 'success')
+  },
+
+  /** Produces what an order still needs (free stock first), then reserves it as ready. */
+  async produce (order) {
+    const item = model.items.get(order.item)
+    const missing = Math.max(0, order.qty - model.freeOf(order.item))
+    if (missing > EPS) {
+      const plan = planBuild(model, order.item, missing)
+      if (plan.short.size) return toast(`${order.number}: missing ${shortText(model, plan.short)} — see Planning`, 'error')
+      try { await runBuild(model, plan, order.id) } catch (error) { return toast(error.message, 'error') }
+    }
+    const { id, ...value } = order
+    await db.put({ ...value, status: 'ready', readyAt: Date.now() }, id)
+    toast(`${order.number}: ${qtyOf(order.qty, item)} ${item?.name} ready to ship`, 'success')
+  },
+
+  async ship (order) {
+    try {
+      const ledger = createLedger(model)
+      const cogs = ledger.consume(order.item, order.qty, 'ship', order.id)
+      await ledger.flush()
+      const { id, ...value } = order
+      await db.put({ ...value, status: 'shipped', shippedAt: Date.now(), cogs }, id)
+      const revenue = order.qty * order.price
+      toast(`${order.number} shipped — margin ${pctFmt.format(revenue ? (revenue - cogs) / revenue : 0)}`, 'success')
+    } catch (error) { toast(error.message, 'error') }
+  },
+
+  async purchase (itemId, qty) {
+    const item = model.items.get(itemId)
+    const home = model.settings.location
+    const supplier = model.suppliersOf(itemId).sort((a, b) => haversine(home, a.location) - haversine(home, b.location))[0]
+    await db.put({
+      type: 'po', number: docNumber('PO'), item: itemId, qty: Math.ceil(qty * 100) / 100, unitCost: item.cost ?? 0,
+      supplier: supplier?.id ?? null, supplierName: supplier?.name ?? null, status: 'ordered', at: Date.now()
+    }, `po:${shortId()}`)
+    toast(`Ordered ${qtyOf(qty, item)} ${item.name}${supplier ? ` from ${supplier.name}` : ''}`, 'success')
+  },
+
+  async settings () {
+    const current = model.settings
+    const data = await openForm($('#settings-modal'), form => {
+      for (const [key, value] of Object.entries({ ...current, ...current.location })) if (form.elements[key]) form.elements[key].value = value
+    })
+    if (!data) return
+    await db.put({
+      type: 'settings', name: data.name.trim(), laborRate: Number(data.laborRate) || 0, overhead: Number(data.overhead) || 0,
+      city: data.city.trim(), location: { latitude: Number(data.latitude) || 0, longitude: Number(data.longitude) || 0 }
+    }, 'settings')
+    toast('Workshop saved — costs updated everywhere', 'success')
+  }
+}
+
+/** The quantity dialog with an optional live preview. */
+const openQty = ({ mode, title, hint, qty, unitCost, preview }) => openForm($('#qty-modal'), form => {
+  form.dataset.mode = mode
+  $('#qty-title').textContent = title
+  $('#qty-hint').textContent = hint
+  form.elements.qty.value = qty
+  form.elements.unitCost.value = Math.round((unitCost ?? 0) * 100) / 100
+  const box = $('#qty-preview')
+  const paint = () => box.replaceChildren(...(preview && Number(form.elements.qty.value) > 0 ? preview(Number(form.elements.qty.value)) : []))
+  form.elements.qty.oninput = paint
+  paint()
+})
+
+// ── UI state & navigation ────────────────────────────────────────────────────
+const ui = { view: 'overview', itemId: null, search: '', kinds: new Set(), orderFilter: 'active', orderWindow: 'all', supplierItem: '', radius: 250, graphRoot: 'all' }
+const views = ['overview', 'catalog', 'orders', 'planning', 'suppliers', 'structure']
+
+const go = view => {
+  if (!views.includes(view)) view = 'overview'
+  const swap = () => {
+    if (ui.view !== view) enter($(`#view-${view}`))
+    ui.view = view
+    for (const name of views) $(`#view-${name}`).hidden = name !== view
+    for (const btn of document.querySelectorAll('.nav-btn')) btn.dataset.view === view ? btn.setAttribute('aria-current', 'page') : btn.removeAttribute('aria-current')
+    if (view === 'structure') graph.show(); else graph.hide()
+    renderActive()
+  }
+  if (document.startViewTransition && !reducedMotion.matches && ui.view !== view) document.startViewTransition(swap)
+  else swap()
+  if (location.hash !== `#${view}`) history.replaceState(null, '', `${location.search}#${view}`)
+}
+
+/** Entrance animations play when a view is entered, never on a repaint caused by sync. */
+const entering = new WeakMap()
+const enter = section => {
+  section.classList.add('entering')
+  clearTimeout(entering.get(section))
+  entering.set(section, setTimeout(() => section.classList.remove('entering'), 1400))
+}
+
+/**
+ * Nothing is repainted under the user's hand: not a field being edited, not a control
+ * between its press and its release. A repaint skipped meanwhile runs right after.
+ */
+let skippedRepaint = false
+let handHeld = false
+const editing = () => {
+  const active = document.activeElement
+  return handHeld || (document.hasFocus() && active?.matches?.('[data-live]'))
+}
+document.addEventListener('pointerdown', event => { if (event.target.closest?.('#content')) handHeld = true }, true)
+const releaseHand = () => {
+  if (!handHeld) return
+  handHeld = false
+  // The click that follows this release is dispatched before the timer fires
+  if (skippedRepaint) setTimeout(() => { if (!editing() && skippedRepaint) { skippedRepaint = false; markDirty() } }, 0)
+}
+document.addEventListener('pointerup', releaseHand, true)
+document.addEventListener('pointercancel', releaseHand, true)
+document.addEventListener('focusout', event => {
+  if (!event.target.matches?.('[data-live]') || !skippedRepaint) return
+  // Let a click that caused the blur land before the view is rebuilt
+  setTimeout(() => { if (!editing() && skippedRepaint) { skippedRepaint = false; markDirty() } }, 300)
+})
+
+const renderActive = () => {
+  if (!model) return
+  $('#workshop-name').textContent = `${model.settings.name} · ${model.settings.city}`
+  $('#status-left').textContent = `room ${room} · ${model.items.size} items · ${model.lots.length} lots · ${model.orders.length} orders`
+  const actionable = model.mrp.some(row => row.net > EPS)
+  const planBtn = document.querySelector('.nav-btn[data-view="planning"]')
+  planBtn.querySelector('.badge-dot')?.remove()
+  if (actionable) planBtn.append(h('i', { class: 'badge-dot', 'aria-hidden': 'true' }))
+  if (editing()) { skippedRepaint = true; return }
+  const render = { overview: renderOverview, catalog: renderCatalog, orders: renderOrders, planning: renderPlanning, suppliers: renderSuppliers, structure: () => graph.update(model) }[ui.view]
+  render?.()
+}
+
+// ── Shared pieces ────────────────────────────────────────────────────────────
+const kpi = (label, value, sub, tone, i) => h('div', { class: `kpi ${tone ?? ''}`, vars: { i } },
+  h('div', { class: 'kpi-label', text: label }), h('div', { class: 'kpi-value', text: value }), h('div', { class: 'kpi-sub', text: sub }))
+const panel = (title, body, { action, i = 0 } = {}) => h('section', { class: 'panel', vars: { i } },
+  h('div', { class: 'panel-head' }, h('h3', { text: title }), action), body)
+const itemName = (item, extra) => h('span', { class: 'name' }, h('i', { class: `kdot k-${item?.kind ?? 'raw'}` }), h('span', { text: item?.name ?? 'Unknown item' }), extra)
+const itemLink = item => h('button', { class: 'btn ghost small', onclick: () => { ui.itemId = item.id; go('catalog') } }, itemName(item))
+const emptyNote = text => h('p', { class: 'empty-note', text })
+const statusPill = status => h('span', { class: `pill ${status}`, text: status })
+
+const emptyHero = () => h('div', { class: 'hero' }, h('div', { class: 'hero-inner' },
+  h('div', { class: 'hero-mark', 'aria-hidden': 'true' }),
+  h('p', { class: 'eyebrow', text: 'Workshop ERP · peer to peer' }),
+  h('h2', { text: 'Your workshop is empty' }),
+  h('p', { text: 'Forja keeps bills of materials, stock, orders and costs in a graph that lives on your devices and syncs between them, with no server. Start from a sample workshop or from your first material.' }),
+  h('div', { class: 'head-actions' },
+    h('button', { class: 'btn primary', onclick: seedWorkshop, text: 'Load sample workshop' }),
+    h('button', { class: 'btn', onclick: () => actions.editItem(), text: 'Add first item' }))))
+
+// ── Overview ─────────────────────────────────────────────────────────────────
+const renderOverview = () => {
+  const m = model, el = $('#view-overview')
+  if (!m.items.size) return el.replaceChildren(emptyHero())
+  const open = m.orders.filter(order => order.status !== 'shipped')
+  const openValue = open.reduce((sum, order) => sum + order.qty * order.price, 0)
+  const shipped = m.orders.filter(order => order.status === 'shipped' && order.shippedAt >= Date.now() - 30 * DAY)
+  const revenue = shipped.reduce((sum, order) => sum + order.qty * order.price, 0)
+  const cogs = shipped.reduce((sum, order) => sum + (order.cogs ?? 0), 0)
+  const margin = revenue ? (revenue - cogs) / revenue : 0
+  const todo = m.mrp.filter(row => row.net > EPS)
+  const low = [...m.items.values()].filter(item => m.lowOf(item.id))
+  const maxKind = Math.max(1, ...Object.values(m.valueByKind))
+  const upcoming = open.toSorted((a, b) => a.dueAt - b.dueAt).slice(0, 6)
+  const moves = [...m.lots.map(lot => ({ ...lot, dir: 'in' })), ...m.issues.map(issue => ({ ...issue, dir: 'out' }))].sort((a, b) => b.at - a.at).slice(0, 7)
+
+  el.replaceChildren(
+    h('header', { class: 'view-head' },
+      h('div', {}, h('p', { class: 'eyebrow', text: new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) }), h('h2', { text: m.settings.name })),
+      h('div', { class: 'head-actions' },
+        h('button', { class: 'btn', onclick: () => go('structure'), text: 'Open 3D structure' }),
+        h('button', { class: 'btn primary', onclick: actions.newOrder, text: 'New order' }))),
+    h('div', { class: 'kpis' },
+      kpi('Inventory value', money0(m.inventoryValue), `FIFO over ${m.lots.length} lots`, null, 0),
+      kpi('Open orders', String(open.length), `${money0(openValue)} to invoice`, null, 1),
+      kpi('Gross margin · 30 days', pctFmt.format(margin), `${money0(revenue)} shipped`, margin >= 0.3 ? 'ok' : margin > 0 ? 'warn' : '', 2),
+      kpi('To build or buy', String(todo.length), 'from the material plan', todo.length ? 'warn' : 'ok', 3),
+      kpi('Below reorder point', String(low.length), 'materials, counting what is on order', low.length ? 'danger' : 'ok', 4)),
+    h('div', { class: 'grid-2' },
+      panel('Needs attention', todo.length || low.length
+        ? h('ul', { class: 'rows' },
+          todo.slice(0, 6).map(row => h('li', {},
+            h('span', { class: `pill ${row.action}`, text: row.action }), itemLink(row.item),
+            h('span', { class: 'end num muted', text: qtyOf(row.net, row.item) }))),
+          low.filter(item => !todo.some(row => row.item.id === item.id)).slice(0, 4).map(item => h('li', {},
+            h('span', { class: 'pill low', text: 'low' }), itemLink(item),
+            h('span', { class: 'end num muted', text: `${qtyOf(m.freeOf(item.id), item)} / ${num(m.ropOf(item.id))}` }))))
+        : emptyNote('Every open order is covered.'),
+      { action: h('button', { class: 'btn ghost small', onclick: () => go('planning'), text: 'Plan →' }), i: 0 }),
+      panel('Stock value by kind', h('ul', { class: 'bars' }, KINDS.map(kind => h('li', { class: `k-${kind}` },
+        h('span', { class: 'muted', text: `${KIND_LABEL[kind]}s` }),
+        h('span', { class: 'bar' }, h('i', { vars: { w: (m.valueByKind[kind] / maxKind) * 100 } })),
+        h('span', { class: 'num', text: money0(m.valueByKind[kind]) })))), { i: 1 }),
+      panel('Deliveries', upcoming.length
+        ? h('ul', { class: 'rows' }, upcoming.map(order => h('li', {},
+          statusPill(order.status),
+          h('span', { class: 'grow', text: `${order.customer} · ${num(order.qty)} × ${m.items.get(order.item)?.name ?? '—'}` }),
+          h('span', { class: `end num ${order.dueAt < startOfDay(Date.now()) ? 'k-raw' : 'muted'}`, text: relDays(order.dueAt) }))))
+        : emptyNote('No open orders.'), { action: h('button', { class: 'btn ghost small', onclick: () => go('orders'), text: 'Orders →' }), i: 2 }),
+      panel('Recent stock movements', moves.length
+        ? h('ul', { class: 'rows' }, moves.map(move => h('li', {},
+          h('span', { class: `pill ${move.dir === 'in' ? 'received' : 'ordered'}`, text: move.dir === 'in' ? 'in' : move.reason ?? 'out' }),
+          h('span', { class: 'grow', text: `${qtyOf(move.qty, m.items.get(move.item))} ${m.items.get(move.item)?.name ?? '—'}` }),
+          h('span', { class: 'end mono', text: fmtDate(move.at) }))))
+        : emptyNote('No movements yet.'), { i: 3 }))
+  )
+}
+
+// ── Catalog ──────────────────────────────────────────────────────────────────
+let catalogToken = 0
+const catalogQuery = () => {
+  const q = ui.search.trim()
+  const filter = { type: 'item' }
+  if (ui.kinds.size) filter.kind = { $in: [...ui.kinds] }
+  if (q) filter.$or = [{ name: { $text: q } }, { name: { $like: `%${q}%` } }, { sku: { $startsWith: q.toUpperCase() } }]
+  return { query: filter, field: 'name', order: 'asc' }
+}
+const renderCatalogList = async () => {
+  const token = ++catalogToken
+  const options = catalogQuery()
+  const results = await query(options)
+  if (token !== catalogToken) return
+  const m = model
+  $('#kind-chips').replaceChildren(...KINDS.map(kind => h('button', {
+    class: 'chip', 'aria-pressed': String(ui.kinds.has(kind)), text: `${KIND_LABEL[kind]}s`,
+    onclick: () => { ui.kinds.has(kind) ? ui.kinds.delete(kind) : ui.kinds.add(kind); renderCatalogList() }
+  })))
+  $('#item-list').replaceChildren(...(results.length ? results.map(({ id, value }) => {
+    const free = m.freeOf(id), low = m.lowOf(id)
+    return h('li', {}, h('button', {
+      'aria-current': String(ui.itemId === id), onclick: () => { ui.itemId = id; enter($('#view-catalog')); renderCatalog() }
+    },
+      h('i', { class: `kdot k-${value.kind}` }),
+      h('span', {}, h('span', { class: 't', text: value.name }), h('span', { class: 's', text: value.sku })),
+      h('span', { class: `q ${low ? 'low' : ''}`, text: num(free) })))
+  }) : [h('li', {}, emptyNote(m.items.size ? 'Nothing matches that search.' : 'The catalog is empty.'))]))
+  $('#catalog-peek').replaceChildren(peek(options))
+}
+
+const renderCatalog = () => {
+  renderCatalogList()
+  const m = model, el = $('#item-detail')
+  const item = ui.itemId && m.items.get(ui.itemId)
+  if (!item) return el.replaceChildren(m.items.size
+    ? h('div', { class: 'detail-empty' }, h('div', {}, h('p', { class: 'eyebrow', text: 'Catalog' }), h('p', { text: 'Choose an item to see its structure, cost and lots.' })))
+    : emptyHero())
+  renderItemDetail(item)
+}
+
+let detailToken = 0
+const renderItemDetail = async item => {
+  const token = ++detailToken
+  const m = model, id = item.id
+  const cost = m.costOf(id)
+  const lines = m.children.get(id) ?? []
+  const made = item.kind !== 'raw'
+  const lotsQuery = { query: { type: 'lot', item: id }, field: 'at', order: 'asc' }
+  const edgeQuery = { query: { id, $edge: { type: 'item' } }, field: 'name' }
+  const usedQuery = { query: { type: 'bom', child: id } }
+  const [lots, descendants, usedIn] = await Promise.all([query(lotsQuery), lines.length ? query(edgeQuery) : [], query(usedQuery)])
+  if (token !== detailToken || ui.view !== 'catalog') return
+
+  const leftOf = new Map((m.lotsBy.get(id) ?? []).map(lot => [lot.id, lot.left]))
+  const raw = explode(m, id)
+  const candidates = [...m.items.values()].filter(other => other.id !== id && other.kind !== 'product' && !lines.some(line => line.child === other.id))
+    .sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.name.localeCompare(b.name))
+  const share = cost.total ? (cost.material / cost.total) * 100 : 100
+  const childSelect = h('select', { 'aria-label': 'Component', 'data-live': true },
+    h('option', { value: '', text: 'Add a component…' }),
+    candidates.map(other => h('option', { value: other.id, text: `${KIND_LABEL[other.kind]} · ${other.name}` })))
+  const childQty = h('input', { type: 'number', min: '0.001', step: 'any', value: '1', 'aria-label': 'Quantity', 'data-live': true })
+
+  document.getElementById('item-detail').replaceChildren(
+    h('header', { class: 'view-head' },
+      h('div', {}, h('p', { class: `eyebrow k-${item.kind}`, text: `${KIND_LABEL[item.kind]} · ${item.sku}` }), h('h2', { text: item.name })),
+      h('div', { class: 'head-actions' },
+        made && lines.length ? h('button', { class: 'btn primary', onclick: () => actions.build(id), text: 'Build…' }) : null,
+        h('button', { class: `btn ${made && lines.length ? '' : 'primary'}`, onclick: () => actions.receive(id), text: 'Receive…' }),
+        h('button', { class: 'btn', onclick: () => actions.editItem(id), text: 'Edit' }),
+        h('button', { class: 'btn danger', onclick: () => actions.deleteItem(id), text: 'Delete' }))),
+    h('div', { class: 'facts' },
+      h('div', { class: 'fact' }, h('b', { text: money(cost.total) }), h('span', { text: `standard cost / ${item.unit}` })),
+      h('div', { class: 'fact' }, h('b', { class: m.lowOf(id) ? 'k-raw' : '', text: num(m.freeOf(id)) }), h('span', { text: `${item.unit} free${m.reservedOf(id) ? ` · ${num(m.reservedOf(id))} reserved` : ''}` })),
+      h('div', { class: 'fact' }, h('b', { text: num(m.ropOf(id)) }), h('span', { text: `reorder point · ${num(m.dailyOf(id))}/day` })),
+      item.kind === 'product'
+        ? h('div', { class: 'fact' }, h('b', { text: item.price ? pctFmt.format((item.price - cost.total) / item.price) : '—' }), h('span', { text: `margin at ${money0(item.price)}` }))
+        : h('div', { class: 'fact' }, h('b', { text: String(m.parents.get(id)?.length ?? 0) }), h('span', { text: 'structures use it' }))),
+    h('div', { class: 'grid-2' },
+      made ? panel('Bill of materials', h('div', {},
+        lines.length ? h('div', { class: 'table-wrap' }, h('table', {},
+          h('thead', {}, h('tr', {}, h('th', { text: 'Component' }), h('th', { class: 'r', text: 'Qty' }), h('th', { class: 'r', text: 'Unit cost' }), h('th', { class: 'r', text: 'Extended' }), h('th', {}))),
+          h('tbody', {}, lines.toSorted((a, b) => KINDS.indexOf(m.items.get(a.child).kind) - KINDS.indexOf(m.items.get(b.child).kind)).map(line => {
+            const child = m.items.get(line.child), unit = m.costOf(line.child).total
+            return h('tr', {},
+              h('td', {}, itemLink(child)),
+              h('td', { class: 'r' }, h('input', { type: 'number', min: '0.001', step: 'any', value: line.qty, 'data-live': true, 'aria-label': `Quantity of ${child.name}`, onchange: event => actions.setLineQty(line, Number(event.target.value)) })),
+              h('td', { class: 'r', text: money(unit) }),
+              h('td', { class: 'r', text: money(unit * line.qty) }),
+              h('td', { class: 'r' }, h('button', { class: 'icon-btn', title: 'Remove component', 'aria-label': `Remove ${child.name}`, onclick: () => actions.unlinkLine(line), text: '×' })))
+          })))) : emptyNote('No components yet — this item is made from nothing.'),
+        h('form', { class: 'add-row', onsubmit: event => { event.preventDefault(); actions.addLine(id, childSelect.value, Number(childQty.value)) } },
+          childSelect, childQty, h('button', { class: 'btn', type: 'submit', text: 'Add' })),
+        peek({ query: { id: '<component>', $edge: { id } } }, 'Loop check with $edge')), { i: 0 }) : null,
+      panel('Cost', h('div', {},
+        h('div', { class: 'split', role: 'img', 'aria-label': `Material ${money(cost.material)}, labour ${money(cost.labor)}` },
+          h('i', { class: 'mat', vars: { w: share } }), h('i', { class: 'lab', vars: { w: 100 - share } })),
+        h('div', { class: 'legend' },
+          h('span', {}, h('i', { class: 'kdot k-raw' }), `Material ${money(cost.material)}`),
+          h('span', {}, h('i', { class: 'kdot k-product' }), `Labour ${money(cost.labor)}`),
+          made ? h('span', { text: `${num(item.labor ?? 0)} min at ${money(m.perMinute * 60)}/h` }) : null),
+        raw.size > 1 || (raw.size === 1 && !raw.has(id)) ? h('div', {},
+          h('h3', { class: 'eyebrow', text: 'Materials in one unit' }),
+          h('ul', { class: 'rows' }, [...raw].sort((a, b) => b[1] * m.costOf(b[0]).total - a[1] * m.costOf(a[0]).total).map(([rawId, qty]) => h('li', {},
+            itemName(m.items.get(rawId)), h('span', { class: 'end num muted', text: `${qtyOf(qty, m.items.get(rawId))} · ${money(qty * m.costOf(rawId).total)}` }))))) : null,
+        descendants.length ? h('p', { class: 'muted', text: `${descendants.length} distinct items below it in the graph.` }) : null,
+        descendants.length ? peek(edgeQuery, 'Everything below it, with $edge') : null), { i: 1 }),
+      panel('Lots · oldest first', lots.length ? h('div', { class: 'table-wrap' }, h('table', {},
+        h('thead', {}, h('tr', {}, h('th', { text: 'Received' }), h('th', { text: 'Source' }), h('th', { class: 'r', text: 'Qty' }), h('th', { class: 'r', text: 'Left' }), h('th', { class: 'r', text: 'Unit cost' }))),
+        h('tbody', {}, lots.map(({ id: lotId, value }) => h('tr', {},
+          h('td', { class: 'mono', text: fmtDate(value.at) }), h('td', { class: 'muted', text: value.source }),
+          h('td', { class: 'r', text: num(value.qty) }), h('td', { class: 'r', text: num(leftOf.get(lotId) ?? 0) }), h('td', { class: 'r', text: money(value.unitCost) }))))),
+        peek(lotsQuery)) : emptyNote('No stock received yet.'), { i: 2 }),
+      panel('Used in', usedIn.length ? h('ul', { class: 'rows' }, usedIn.map(({ value }) => h('li', {},
+        itemLink(m.items.get(value.parent)), h('span', { class: 'end num muted', text: `${qtyOf(value.qty, item)} each` })))) : emptyNote('Not used by any structure.'), { i: 3 })))
+}
+
+const searchInput = $('#catalog-search')
+let searchTimer = 0
+searchInput.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { ui.search = searchInput.value; renderCatalogList() }, 120) })
+$('#new-item-btn').addEventListener('click', () => actions.editItem())
+
+// ── Orders ───────────────────────────────────────────────────────────────────
+const ORDER_FILTERS = { active: ['open', 'ready'], open: ['open'], ready: ['ready'], shipped: ['shipped'], all: ['open', 'ready', 'shipped'] }
+const ORDER_WINDOWS = { all: 'Any date', late: 'Late', week: 'Next 7 days', month: 'Next 30 days' }
+let ordersToken = 0
+const ordersQuery = () => {
+  const filter = { type: 'order', status: { $in: ORDER_FILTERS[ui.orderFilter] } }
+  const today = startOfDay(Date.now())
+  if (ui.orderWindow === 'late') filter.dueAt = { $lt: today }
+  if (ui.orderWindow === 'week') filter.dueAt = { $between: [today, today + 8 * DAY] }
+  if (ui.orderWindow === 'month') filter.dueAt = { $between: [today, today + 31 * DAY] }
+  return { query: filter, field: 'dueAt', order: ui.orderFilter === 'shipped' ? 'desc' : 'asc' }
+}
+const renderOrders = async () => {
+  const token = ++ordersToken
+  const options = ordersQuery()
+  const results = await query(options)
+  if (token !== ordersToken || ui.view !== 'orders') return
+  const m = model
+  const chip = (group, key, label) => h('button', {
+    class: 'chip', 'aria-pressed': String(ui[group] === key), text: label, onclick: () => { ui[group] = key; renderOrders() }
+  })
+  const total = results.reduce((sum, { value }) => sum + value.qty * value.price, 0)
+  $('#view-orders').replaceChildren(
+    h('header', { class: 'view-head' },
+      h('div', {}, h('p', { class: 'eyebrow', text: 'Sales' }), h('h2', { text: 'Customer orders' })),
+      h('div', { class: 'head-actions' }, h('button', { class: 'btn primary', onclick: actions.newOrder, text: 'New order' }))),
+    h('div', { class: 'stack' },
+      h('div', { class: 'chips' }, Object.keys(ORDER_FILTERS).map(key => chip('orderFilter', key, key[0].toUpperCase() + key.slice(1)))),
+      h('div', { class: 'chips' }, Object.entries(ORDER_WINDOWS).map(([key, label]) => chip('orderWindow', key, label))),
+      panel(`${results.length} orders · ${money0(total)}`, results.length ? h('div', { class: 'table-wrap' }, h('table', {},
+        h('thead', {}, h('tr', {}, ['Order', 'Customer', 'Product', 'Qty', 'Due', 'Value', 'Status', 'Margin', ''].map((label, i) => h('th', { class: [3, 5, 7].includes(i) ? 'r' : '', text: label })))),
+        h('tbody', {}, results.map(({ id, value }) => {
+          const order = { ...value, id }, item = m.items.get(order.item)
+          const revenue = order.qty * order.price
+          const late = order.status !== 'shipped' && order.dueAt < startOfDay(Date.now())
+          const margin = order.status === 'shipped' && revenue ? (revenue - (order.cogs ?? 0)) / revenue
+            : item && order.price ? (order.price - m.costOf(item.id).total) / order.price : null
+          return h('tr', {},
+            h('td', { class: 'mono', text: order.number }),
+            h('td', { text: order.customer }),
+            h('td', {}, itemName(item)),
+            h('td', { class: 'r', text: num(order.qty) }),
+            h('td', { class: late ? 'late' : '', text: `${fmtDate(order.dueAt)} · ${order.status === 'shipped' ? 'done' : relDays(order.dueAt)}` }),
+            h('td', { class: 'r', text: money0(revenue) }),
+            h('td', {}, statusPill(order.status)),
+            h('td', { class: 'r', title: order.status === 'shipped' ? 'Actual, FIFO' : 'Expected, standard cost', text: margin == null ? '—' : pctFmt.format(margin) }),
+            h('td', { class: 'r' },
+              order.status === 'open' ? h('button', { class: 'btn small', onclick: () => actions.produce(order), text: 'Produce' }) : null,
+              order.status === 'ready' ? h('button', { class: 'btn small primary', onclick: () => actions.ship(order), text: 'Ship' }) : null))
+        })))) : emptyNote('No orders here.')),
+      peek(options))
+  )
+}
+
+// ── Planning (MRP) ───────────────────────────────────────────────────────────
+const renderPlanning = () => {
+  const m = model, el = $('#view-planning')
+  const rows = m.mrp
+  const buys = rows.filter(row => row.action === 'buy')
+  const low = [...m.items.values()].filter(item => m.lowOf(item.id) && !buys.some(row => row.item.id === item.id))
+  const pos = m.pos.toSorted((a, b) => (a.status === 'ordered' ? 0 : 1) - (b.status === 'ordered' ? 0 : 1) || b.at - a.at)
+  el.replaceChildren(
+    h('header', { class: 'view-head' },
+      h('div', {}, h('p', { class: 'eyebrow', text: 'Material requirements' }), h('h2', { text: 'What to build and buy' })),
+      h('div', { class: 'head-actions' },
+        h('button', { class: 'btn primary', disabled: !buys.length, onclick: async () => { for (const row of buys) await actions.purchase(row.item.id, row.net) }, text: `Order all materials (${buys.length})` }))),
+    h('div', { class: 'stack' },
+      panel('Plan from open orders', rows.length ? h('div', { class: 'table-wrap' }, h('table', {},
+        h('thead', {}, h('tr', {}, ['Item', 'Level', 'Gross', 'Free', 'On order', 'Net', ''].map((label, i) => h('th', { class: i ? 'r' : '', text: label })))),
+        h('tbody', {}, rows.map(row => h('tr', {},
+          h('td', {}, itemLink(row.item)),
+          h('td', { class: 'r mono', text: `L${row.level}` }),
+          h('td', { class: 'r', text: num(row.gross) }),
+          h('td', { class: 'r', text: num(row.onHand) }),
+          h('td', { class: 'r', text: row.onOrder ? num(row.onOrder) : '—' }),
+          h('td', { class: 'r' }, row.net > EPS ? h('b', { text: qtyOf(row.net, row.item) }) : '—'),
+          h('td', { class: 'r' },
+            row.action === 'build' ? h('button', { class: 'btn small', onclick: () => actions.build(row.item.id), text: 'Build…' }) : null,
+            row.action === 'buy' ? h('button', { class: 'btn small primary', onclick: () => actions.purchase(row.item.id, row.net), text: 'Order' }) : null,
+            row.action === 'covered' ? statusPill('covered') : null)))))) : emptyNote('No open orders: nothing to plan.'), { i: 0 }),
+      h('div', { class: 'grid-2' },
+        panel('Purchase orders', pos.length ? h('ul', { class: 'rows' }, pos.slice(0, 12).map(po => h('li', {},
+          statusPill(po.status),
+          h('span', { class: 'grow', text: `${po.number} · ${qtyOf(po.qty, m.items.get(po.item))} ${m.items.get(po.item)?.name ?? '—'}${po.supplierName ? ` · ${po.supplierName}` : ''}` }),
+          po.status === 'ordered' ? h('button', { class: 'btn small', onclick: () => actions.receive(po.item, po), text: 'Receive…' }) : h('span', { class: 'end mono', text: fmtDate(po.receivedAt ?? po.at) })))) : emptyNote('No purchase orders.'), { i: 1 }),
+        panel('Below reorder point', low.length ? h('ul', { class: 'rows' }, low.map(item => h('li', {},
+          itemLink(item),
+          h('span', { class: 'end num muted', text: `${qtyOf(m.freeOf(item.id), item)} free · point ${num(m.ropOf(item.id))}` }),
+          h('button', { class: 'btn small', onclick: () => actions.purchase(item.id, Math.max(m.ropOf(item.id) * 2 - m.freeOf(item.id), 1)), text: 'Restock' })))) : emptyNote('Every material is above its reorder point.'), { i: 2 })))
+  )
+}
+
+// ── Suppliers: $near around the workshop ─────────────────────────────────────
+/** The controls are built once; a repaint rewrites only the map, the list and the query. */
+let suppliersShell = null
+const suppliersUi = () => suppliersShell ??= (() => {
+  const select = h('select', { 'aria-label': 'Material', 'data-live': true, onchange: event => { ui.supplierItem = event.target.value; renderSuppliers() } })
+  const range = h('input', { type: 'range', min: '25', max: '700', step: '25', value: ui.radius, 'aria-label': 'Radius in km' })
+  const rangeLabel = h('span', { class: 'num muted', text: `${ui.radius} km` })
+  range.addEventListener('input', () => { ui.radius = Number(range.value); rangeLabel.textContent = `${ui.radius} km`; renderSuppliers() })
+  const shell = {
+    select, range, rangeLabel, materials: '',
+    city: h('p', { class: 'eyebrow' }), map: h('div'), peek: h('div'), title: h('h3'), list: h('div')
+  }
+  $('#view-suppliers').replaceChildren(
+    h('header', { class: 'view-head' }, h('div', {}, shell.city, h('h2', { text: 'Suppliers nearby' }))),
+    h('div', { class: 'radar-wrap' },
+      panel('Map', shell.map, { i: 0 }),
+      h('div', { class: 'stack' },
+        panel('Search', h('div', { class: 'stack' }, select, h('div', { class: 'range-row' }, range, rangeLabel), shell.peek), { i: 1 }),
+        h('section', { class: 'panel', vars: { i: 2 } }, h('div', { class: 'panel-head' }, shell.title), shell.list))))
+  return shell
+})()
+
+let suppliersToken = 0
+const renderSuppliers = async () => {
+  const token = ++suppliersToken
+  const m = model, home = m.settings.location
+  const filter = { type: 'supplier', location: { $near: { latitude: home.latitude, longitude: home.longitude, radius: ui.radius } } }
+  if (ui.supplierItem) filter.supplies = { $in: [ui.supplierItem] }
+  const options = { query: filter, field: 'name' }
+  const results = (await query(options)).map(({ id, value }) => ({ ...value, id, km: haversine(home, value.location) })).sort((a, b) => a.km - b.km)
+  if (token !== suppliersToken || ui.view !== 'suppliers') return
+  const shell = suppliersUi()
+
+  const materials = [...m.items.values()].filter(item => item.kind === 'raw').sort((a, b) => a.name.localeCompare(b.name))
+  const signature = materials.map(item => `${item.id}:${item.name}`).join('|')
+  if (signature !== shell.materials && document.activeElement !== shell.select) {
+    shell.materials = signature
+    shell.select.replaceChildren(h('option', { value: '', text: 'Any material' }), ...materials.map(item => h('option', { value: item.id, text: item.name })))
+    shell.select.value = ui.supplierItem
+  }
+  shell.city.textContent = `Around ${m.settings.city}`
+
+  // Radar: equirectangular km around the workshop, scaled to the radius
+  const scale = 96 / ui.radius
+  const toXY = loc => [
+    (loc.longitude - home.longitude) * 111.32 * Math.cos(home.latitude * Math.PI / 180) * scale,
+    -(loc.latitude - home.latitude) * 110.57 * scale
+  ]
+  shell.map.replaceChildren(s('svg', { class: 'radar', viewBox: '-110 -110 220 220', role: 'img', 'aria-label': `${results.length} suppliers within ${ui.radius} km` },
+    [24, 48, 72, 96].map((r, i) => [s('circle', { class: 'ring', r }), s('text', { class: 'ring-label', x: 2, y: -r - 1.5, text: `${Math.round((ui.radius * (i + 1)) / 4)} km` })]),
+    s('line', { class: 'axis', x1: -100, y1: 0, x2: 100, y2: 0 }), s('line', { class: 'axis', x1: 0, y1: -100, x2: 0, y2: 100 }),
+    s('path', { class: 'sweep', d: 'M0 0 L96 0 A96 96 0 0 0 83.1 -48 Z' }),
+    results.map(sup => {
+      const [x, y] = toXY(sup.location)
+      return s('g', {},
+        s('circle', { class: `sup ${ui.supplierItem ? 'match' : ''}`, cx: x, cy: y, r: 2.6 }),
+        s('text', { class: 'sup-label', x: x + 4, y: y + 1.3, text: sup.name }))
+    }),
+    s('circle', { class: 'home', r: 3.2 })))
+  shell.peek.replaceChildren(peek(options))
+  shell.title.textContent = `${results.length} found`
+  shell.list.replaceChildren(results.length ? h('ul', { class: 'rows' }, results.map(sup => h('li', {},
+    h('span', { class: 'grow' }, h('b', { text: sup.name }), h('span', { class: 'muted', text: ` · ${sup.city}` })),
+    h('span', { class: 'end num muted', text: `${num(sup.km)} km · ${sup.leadDays} d` })))) : emptyNote('Nobody in range — widen the radius.'))
+}
+
+// ── Structure: the bill of materials in 3D, WebGPU ───────────────────────────
+const WGSL = /* wgsl */`
+struct U { viewProj: mat4x4f, right: vec4f, up: vec4f, view: vec4f, eye: vec4f }
+@group(0) @binding(0) var<uniform> u: U;
+
+fn sq(x: f32) -> f32 { return x * x; }
+
+fn corner(vi: u32) -> vec2f {
+  var corners = array<vec2f, 4>(vec2f(-1.0, -1.0), vec2f(1.0, -1.0), vec2f(-1.0, 1.0), vec2f(1.0, 1.0));
+  return corners[vi];
+}
+
+struct NodeOut {
+  @builtin(position) pos: vec4f,
+  @location(0) uv: vec2f,
+  @location(1) color: vec3f,
+  @location(2) @interpolate(flat) flags: u32,
+  @location(3) @interpolate(flat) span: f32,
+}
+
+@vertex fn vsNode(@builtin(vertex_index) vi: u32, @location(0) p: vec4f, @location(1) c: vec4f) -> NodeOut {
+  let k = corner(vi);
+  let world = p.xyz + (u.right.xyz * k.x + u.up.xyz * k.y) * p.w;
+  var o: NodeOut;
+  o.pos = u.viewProj * vec4f(world, 1.0);
+  o.uv = k;
+  o.color = c.rgb;
+  o.flags = u32(c.w);
+  o.span = 1.0;
+  return o;
+}
+
+@fragment fn fsNode(i: NodeOut) -> @location(0) vec4f {
+  let r2 = dot(i.uv, i.uv);
+  if (r2 > 1.0) { discard; }
+  let n = vec3f(i.uv.x, i.uv.y, sqrt(1.0 - r2));
+  let l = normalize(vec3f(-0.45, 0.65, 0.6));
+  let diffuse = max(dot(n, l), 0.0);
+  let rim = pow(1.0 - n.z, 3.0);
+  let spec = pow(max(dot(reflect(-l, n), vec3f(0.0, 0.0, 1.0)), 0.0), 40.0);
+  var col = i.color * (0.16 + 0.84 * diffuse) + i.color * rim * 1.3 + vec3f(spec * 0.6);
+  if ((i.flags & 1u) != 0u) {
+    col = mix(col, vec3f(dot(col, vec3f(0.3, 0.59, 0.11))), 0.75) * 0.3;
+  }
+  return vec4f(col, 1.0);
+}
+
+@vertex fn vsHalo(@builtin(vertex_index) vi: u32, @location(0) p: vec4f, @location(1) c: vec4f) -> NodeOut {
+  let k = corner(vi);
+  let flags = u32(c.w);
+  let span = select(2.6, 3.6, (flags & 14u) != 0u);
+  let world = p.xyz + (u.right.xyz * k.x + u.up.xyz * k.y) * p.w * span;
+  var o: NodeOut;
+  o.pos = u.viewProj * vec4f(world, 1.0);
+  o.pos.z = o.pos.z + 0.0004 * o.pos.w;
+  o.uv = k * span;
+  o.color = c.rgb;
+  o.flags = flags;
+  o.span = span;
+  return o;
+}
+
+@fragment fn fsHalo(i: NodeOut) -> @location(0) vec4f {
+  if ((i.flags & 1u) != 0u) { return vec4f(0.0); }
+  let d = length(i.uv);
+  let fade = 1.0 - smoothstep(i.span * 0.7, i.span, d);
+  let t = u.view.z;
+  var col = i.color;
+  var a = exp(-d * d * 0.8) * 0.28;
+  if ((i.flags & 2u) != 0u) {
+    let wave = fract(t * 0.7);
+    let ring = exp(-sq((d - 1.2 - 2.0 * wave) * 5.0)) * (1.0 - wave);
+    col = mix(col, vec3f(1.0, 0.32, 0.3), 0.75);
+    a = a + ring * 0.9 * u.eye.w + 0.08;
+  }
+  if ((i.flags & 4u) != 0u) {
+    a = a + exp(-sq((d - 1.4) * 8.0)) * 0.9;
+    col = mix(col, vec3f(1.0), 0.5);
+  }
+  if ((i.flags & 8u) != 0u) {
+    a = a + exp(-sq((d - 1.3) * 9.0)) * 0.55;
+  }
+  a = a * fade;
+  return vec4f(col * a, a);
+}
+
+struct EdgeOut {
+  @builtin(position) pos: vec4f,
+  @location(0) t: f32,
+  @location(1) side: f32,
+  @location(2) color: vec3f,
+  @location(3) @interpolate(flat) info: vec2f,
+}
+
+@vertex fn vsEdge(@builtin(vertex_index) vi: u32, @location(0) a: vec4f, @location(1) b: vec4f, @location(2) ca: vec4f, @location(3) cb: vec4f) -> EdgeOut {
+  let t = f32(vi / 2u);
+  let side = f32(vi % 2u) * 2.0 - 1.0;
+  let pa = u.viewProj * vec4f(a.xyz, 1.0);
+  let pb = u.viewProj * vec4f(b.xyz, 1.0);
+  let d = (pb.xy / pb.w - pa.xy / pa.w) * u.view.xy;
+  let dir = d / max(length(d), 0.0001);
+  let normal = vec2f(-dir.y, dir.x);
+  let p = mix(pa, pb, t);
+  let width = (1.2 + 2.2 * b.w) * u.view.w;
+  var o: EdgeOut;
+  o.pos = vec4f(p.xy + normal * side * width * 2.0 / u.view.xy * p.w, p.z, p.w);
+  o.t = t;
+  o.side = side;
+  o.color = mix(ca.rgb, cb.rgb, t);
+  o.info = vec2f(a.w, ca.w);
+  return o;
+}
+
+@fragment fn fsEdge(i: EdgeOut) -> @location(0) vec4f {
+  let across = 1.0 - i.side * i.side;
+  let x = fract(i.t * 1.5 + u.view.z * 0.4 + i.info.x);
+  let pulse = smoothstep(0.86, 1.0, x) * u.eye.w;
+  var a = across * (0.14 + pulse * 0.9);
+  a = a * select(1.0, 0.12, i.info.y > 0.5);
+  return vec4f(i.color * a, a);
+}
+`
+
+/** Column-major 4×4 matrices for WebGPU (depth 0..1). */
+const mat4 = {
+  perspective (fovy, aspect, near, far) {
+    const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far)
+    return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, far * nf, -1, 0, 0, far * near * nf, 0])
+  },
+  lookAt (eye, target, up) {
+    const norm = v => { const l = Math.hypot(...v) || 1; return v.map(c => c / l) }
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    const z = norm([eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]])
+    const x = norm(cross(up, z)), y = cross(z, x)
+    return { matrix: new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]), right: x, up: y }
+  },
+  multiply (a, b) {
+    const out = new Float32Array(16)
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      let sum = 0
+      for (let k = 0; k < 4; k++) sum += a[k * 4 + r] * b[c * 4 + k]
+      out[c * 4 + r] = sum
+    }
+    return out
+  }
+}
+
+const cssColor = name => {
+  const hex = getComputedStyle(document.documentElement).getPropertyValue(name).trim().replace('#', '')
+  return [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+}
+
+/** The structure view: CPU layout by BOM level, GPU drawing; a CSS tree where WebGPU is missing. */
+const createGraph = () => {
+  const canvas = $('#gpu'), labelsEl = $('#labels'), treeEl = $('#tree'), infoEl = $('#graph-info'), hintEl = $('#stage-hint')
+  const colors = Object.fromEntries(KINDS.map(kind => [kind, cssColor(`--k-${kind}`)]))
+  const cam = { yaw: 0.7, pitch: 0.32, dist: 22, target: [0, 0, 0], idleAt: 0, drag: null, fit: 22 }
+  let gpu = null, gpuTried = false, fallback = false
+  let nodes = [], edges = [], byId = new Map(), signature = ''
+  let alpha = 1, visible = false, running = false, hover = -1, selected = null
+  let size = [1, 1], dpr = 1, last = performance.now(), clock = 0
+  let projected = new Float32Array(0)
+  let viewProj = new Float32Array(16)
+
+  const initGpu = async () => {
+    if (params.get('gpu') === '0' || !navigator.gpu) return null
+    try {
+      const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' })
+      if (!adapter) return null
+      const device = await adapter.requestDevice()
+      device.lost.then(info => { if (info.reason !== 'destroyed') { console.warn('WebGPU device lost:', info.message); gpu = null; useFallback() } })
+      device.onuncapturederror = event => console.error('WebGPU error:', event.error.message)
+      const context = canvas.getContext('webgpu')
+      const format = navigator.gpu.getPreferredCanvasFormat()
+      context.configure({ device, format, alphaMode: 'premultiplied' })
+      const module = device.createShaderModule({ code: WGSL })
+      const compiled = await module.getCompilationInfo()
+      const errors = compiled.messages.filter(message => message.type === 'error')
+      if (errors.length) { console.error('WGSL:', errors.map(e => `${e.lineNum}:${e.linePos} ${e.message}`).join('\n')); return null }
+      const bindLayout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: {} }] })
+      const layout = device.createPipelineLayout({ bindGroupLayouts: [bindLayout] })
+      const uniform = device.createBuffer({ size: 128, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
+      const bind = device.createBindGroup({ layout: bindLayout, entries: [{ binding: 0, resource: { buffer: uniform } }] })
+      const additive = { color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' }, alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' } }
+      const nodeLayout = { arrayStride: 32, stepMode: 'instance', attributes: [0, 1].map(i => ({ shaderLocation: i, offset: i * 16, format: 'float32x4' })) }
+      const edgeLayout = { arrayStride: 64, stepMode: 'instance', attributes: [0, 1, 2, 3].map(i => ({ shaderLocation: i, offset: i * 16, format: 'float32x4' })) }
+      const pipeline = (vs, fs, buffers, blend, depthWriteEnabled) => device.createRenderPipelineAsync({
+        layout,
+        vertex: { module, entryPoint: vs, buffers },
+        fragment: { module, entryPoint: fs, targets: [{ format, blend }] },
+        primitive: { topology: 'triangle-strip' },
+        depthStencil: { format: 'depth24plus', depthWriteEnabled, depthCompare: 'less' },
+        multisample: { count: 4 }
+      })
+      const [nodePipe, haloPipe, edgePipe] = await Promise.all([
+        pipeline('vsNode', 'fsNode', [nodeLayout], undefined, true),
+        pipeline('vsHalo', 'fsHalo', [nodeLayout], additive, false),
+        pipeline('vsEdge', 'fsEdge', [edgeLayout], additive, false)
+      ])
+      return { device, context, format, uniform, bind, nodePipe, haloPipe, edgePipe, nodeBuf: null, edgeBuf: null, nodeCap: 0, edgeCap: 0, msaa: null, depth: null, texSize: [0, 0] }
+    } catch (error) {
+      console.error('WebGPU unavailable:', error)
+      return null
+    }
+  }
+
+  const useFallback = () => {
+    fallback = true
+    canvas.hidden = true
+    labelsEl.hidden = true
+    treeEl.hidden = false
+    hintEl.textContent = 'WebGPU is not available here — showing the structure as a tree'
+    renderTree()
+  }
+
+  const ensureTargets = () => {
+    const [w, h] = size
+    if (gpu.texSize[0] === w && gpu.texSize[1] === h) return
+    gpu.msaa?.destroy(); gpu.depth?.destroy()
+    gpu.msaa = gpu.device.createTexture({ size: [w, h], sampleCount: 4, format: gpu.format, usage: GPUTextureUsage.RENDER_ATTACHMENT })
+    gpu.depth = gpu.device.createTexture({ size: [w, h], sampleCount: 4, format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT })
+    gpu.texSize = [w, h]
+  }
+
+  const ensureBuffers = () => {
+    const grow = (key, capKey, count, stride) => {
+      if (gpu[capKey] >= count && gpu[key]) return
+      gpu[key]?.destroy()
+      gpu[capKey] = Math.max(64, 2 ** Math.ceil(Math.log2(Math.max(count, 1))))
+      gpu[key] = gpu.device.createBuffer({ size: gpu[capKey] * stride, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST })
+    }
+    grow('nodeBuf', 'nodeCap', nodes.length, 32)
+    grow('edgeBuf', 'edgeCap', edges.length, 64)
+  }
+
+  new ResizeObserver(entries => {
+    const entry = entries[0]
+    const box = entry.devicePixelContentBoxSize?.[0]
+    dpr = devicePixelRatio || 1
+    const w = Math.max(1, Math.round(box?.inlineSize ?? entry.contentRect.width * dpr))
+    const h = Math.max(1, Math.round(box?.blockSize ?? entry.contentRect.height * dpr))
+    size = [Math.min(w, 4096), Math.min(h, 4096)]
+    canvas.width = size[0]
+    canvas.height = size[1]
+  }).observe(canvas)
+
+  // ── Data → nodes and edges ──
+  const scopeIds = m => {
+    if (ui.graphRoot === 'all' || !m.items.has(ui.graphRoot)) return [...m.items.keys()]
+    const out = new Set([ui.graphRoot])
+    const walk = id => { for (const line of m.children.get(id) ?? []) if (!out.has(line.child)) { out.add(line.child); walk(line.child) } }
+    walk(ui.graphRoot)
+    return [...out]
+  }
+
+  const update = m => {
+    const ids = scopeIds(m)
+    const set = new Set(ids)
+    const lines = m.boms.filter(line => set.has(line.parent) && set.has(line.child) && m.items.has(line.parent) && m.items.has(line.child))
+    const nextSig = `${ui.graphRoot}|${ids.join(',')}|${lines.map(line => line.id).join(',')}`
+    const prev = byId
+    byId = new Map()
+    nodes = ids.map((id, index) => {
+      const item = m.items.get(id), level = m.levelOf(id), old = prev.get(id)
+      const cost = m.costOf(id).total
+      const node = old ?? {
+        id, x: (Math.random() - 0.5) * 8, y: -level * 3.2 + 6, z: (Math.random() - 0.5) * 8, vx: 0, vy: 0, vz: 0
+      }
+      Object.assign(node, { index, item, level, cost, low: m.lowOf(id) || m.mrp.some(row => row.item.id === id && row.action === 'buy'), radius: 0.32 + 0.16 * Math.log10(1 + cost) })
+      byId.set(id, node)
+      return node
+    })
+    const maxQty = Math.max(1, ...lines.map(line => line.qty))
+    edges = lines.map((line, i) => ({ a: byId.get(line.parent), b: byId.get(line.child), weight: Math.log1p(line.qty) / Math.log1p(maxQty), phase: (i * 0.37) % 1 }))
+    if (nextSig !== signature) {
+      signature = nextSig
+      alpha = Math.max(alpha, prev.size ? 0.5 : 1)
+      const maxLevel = Math.max(0, ...nodes.map(node => node.level))
+      cam.fit = 10 + Math.sqrt(nodes.length) * 2.2 + maxLevel * 1.5
+      if (!prev.size || ui.graphRoot !== cam.root) cam.dist = cam.fit
+      cam.root = ui.graphRoot
+      labelsEl.replaceChildren(...nodes.map(node => h('span', { 'data-id': node.id, text: node.item.name })))
+    }
+    if (selected && !byId.has(selected)) selected = null
+    renderChips(m)
+    renderInfo(m)
+    $('#stage-sub').textContent = `${nodes.length} items · ${edges.length} links · ${Math.max(0, ...nodes.map(n => n.level)) + 1} levels`
+    if (fallback) renderTree()
+  }
+
+  const renderChips = m => {
+    const products = [...m.items.values()].filter(item => item.kind === 'product')
+    $('#graph-chips').replaceChildren(
+      h('button', { class: 'chip', 'aria-pressed': String(ui.graphRoot === 'all'), text: 'Everything', onclick: () => { ui.graphRoot = 'all'; update(model) } }),
+      ...products.map(item => h('button', { class: 'chip', 'aria-pressed': String(ui.graphRoot === item.id), text: item.name, onclick: () => { ui.graphRoot = item.id; selected = null; update(model) } })))
+  }
+
+  const renderInfo = m => {
+    const node = selected && byId.get(selected)
+    infoEl.hidden = !node
+    if (!node) return
+    const id = node.id, item = node.item, cost = m.costOf(id)
+    infoEl.replaceChildren(
+      h('p', { class: `eyebrow k-${item.kind}`, text: `${KIND_LABEL[item.kind]} · L${node.level}` }),
+      h('h3', { text: item.name }),
+      h('dl', {},
+        h('dt', { text: 'Standard cost' }), h('dd', { text: money(cost.total) }),
+        h('dt', { text: 'Material / labour' }), h('dd', { text: `${money0(cost.material)} / ${money0(cost.labor)}` }),
+        h('dt', { text: 'Free stock' }), h('dd', { class: node.low ? 'k-raw' : '', text: qtyOf(m.freeOf(id), item) }),
+        h('dt', { text: 'Components' }), h('dd', { text: String(m.children.get(id)?.length ?? 0) }),
+        h('dt', { text: 'Used in' }), h('dd', { text: String(m.parents.get(id)?.length ?? 0) })),
+      h('div', { class: 'head-actions' },
+        h('button', { class: 'btn small primary', onclick: () => { ui.itemId = id; go('catalog') }, text: 'Open in catalog' }),
+        item.kind === 'product' ? h('button', { class: 'btn small', onclick: () => { ui.graphRoot = id; update(model) }, text: 'Focus' }) : null,
+        h('button', { class: 'btn small ghost', onclick: () => { selected = null; renderInfo(model) }, text: 'Close' })))
+  }
+
+  const renderTree = () => {
+    const m = model
+    if (!m) return
+    let i = 0
+    const roots = ui.graphRoot === 'all' ? [...m.items.values()].filter(item => item.kind === 'product') : [m.items.get(ui.graphRoot)].filter(Boolean)
+    const branch = (id, qty, trail) => {
+      const item = m.items.get(id)
+      const lines = trail.has(id) ? [] : m.children.get(id) ?? []
+      const next = new Set(trail).add(id)
+      return h('li', {},
+        h('button', { class: `node k-${item.kind} ${m.lowOf(id) ? 'low' : ''}`, vars: { i: i++ }, onclick: () => { ui.itemId = id; go('catalog') } },
+          h('i', { class: `kdot k-${item.kind}` }), h('span', { class: 't', text: item.name }), qty ? h('span', { class: 'qty', text: `× ${num(qty)}` }) : null),
+        lines.length ? h('ul', {}, lines.map(line => branch(line.child, line.qty, next))) : null)
+    }
+    treeEl.replaceChildren(roots.length ? h('ul', {}, roots.map(root => branch(root.id, 0, new Set()))) : emptyNote('No products yet.'))
+  }
+
+  // ── Layout: forces on the CPU, each level on its own plane ──
+  const simulate = () => {
+    if (alpha < 0.004 || !nodes.length) return
+    const n = nodes.length
+    const maxLevel = Math.max(0, ...nodes.map(node => node.level))
+    for (const node of nodes) { node.fx = 0; node.fy = 0; node.fz = 0 }
+    for (let i = 0; i < n; i++) {
+      const a = nodes[i]
+      for (let j = i + 1; j < n; j++) {
+        const b = nodes[j]
+        let dx = a.x - b.x, dy = (a.y - b.y) * 0.35, dz = a.z - b.z
+        let d2 = dx * dx + dy * dy + dz * dz
+        if (d2 < 0.01) { dx = Math.random() - 0.5; dz = Math.random() - 0.5; d2 = 0.01 }
+        const f = (9 * alpha) / d2, d = Math.sqrt(d2)
+        a.fx += (dx / d) * f; a.fz += (dz / d) * f
+        b.fx -= (dx / d) * f; b.fz -= (dz / d) * f
+      }
+    }
+    for (const { a, b } of edges) {
+      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z
+      const d = Math.hypot(dx, dy, dz) || 0.001
+      const f = (d - 3.4) * 0.06 * alpha
+      a.fx += (dx / d) * f; a.fz += (dz / d) * f
+      b.fx -= (dx / d) * f; b.fz -= (dz / d) * f
+    }
+    for (const node of nodes) {
+      const targetY = (maxLevel / 2 - node.level) * 3.2
+      node.fy += (targetY - node.y) * 0.18
+      node.fx -= node.x * 0.012 * alpha
+      node.fz -= node.z * 0.012 * alpha
+      node.vx = (node.vx + node.fx) * 0.62; node.vy = (node.vy + node.fy) * 0.62; node.vz = (node.vz + node.fz) * 0.62
+      node.x += node.vx; node.y += node.vy; node.z += node.vz
+    }
+    alpha *= 0.988
+  }
+
+  // ── Camera & input ──
+  const updateCamera = dt => {
+    const idle = !cam.drag && performance.now() - cam.idleAt > 2500
+    if (idle && !reducedMotion.matches) cam.yaw += dt * 0.07
+    const c = nodes.length ? nodes.reduce((acc, node) => [acc[0] + node.x, acc[1] + node.y, acc[2] + node.z], [0, 0, 0]).map(v => v / nodes.length) : [0, 0, 0]
+    cam.target = cam.target.map((v, i) => v + (c[i] - v) * Math.min(1, dt * 3))
+    const eye = [
+      cam.target[0] + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw),
+      cam.target[1] + cam.dist * Math.sin(cam.pitch),
+      cam.target[2] + cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw)
+    ]
+    const view = mat4.lookAt(eye, cam.target, [0, 1, 0])
+    viewProj = mat4.multiply(mat4.perspective(0.85, size[0] / size[1], 0.1, 400), view.matrix)
+    return { eye, right: view.right, up: view.up }
+  }
+
+  const project = () => {
+    if (projected.length < nodes.length * 4) projected = new Float32Array(nodes.length * 4 + 64)
+    const [w, hgt] = [canvas.clientWidth, canvas.clientHeight], m = viewProj
+    nodes.forEach((node, i) => {
+      const x = m[0] * node.x + m[4] * node.y + m[8] * node.z + m[12]
+      const y = m[1] * node.x + m[5] * node.y + m[9] * node.z + m[13]
+      const cw = m[3] * node.x + m[7] * node.y + m[11] * node.z + m[15]
+      projected[i * 4] = (x / cw * 0.5 + 0.5) * w
+      projected[i * 4 + 1] = (1 - (y / cw * 0.5 + 0.5)) * hgt
+      projected[i * 4 + 2] = node.radius * m[5] / cw * hgt / 2
+      projected[i * 4 + 3] = cw
+    })
+  }
+
+  const pick = (px, py) => {
+    let best = -1, bestD = Infinity
+    nodes.forEach((node, i) => {
+      if (projected[i * 4 + 3] <= 0) return
+      const d = Math.hypot(projected[i * 4] - px, projected[i * 4 + 1] - py)
+      if (d < Math.max(10, projected[i * 4 + 2] + 4) && projected[i * 4 + 3] < bestD) { best = i; bestD = projected[i * 4 + 3] }
+    })
+    return best
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    canvas.setPointerCapture(event.pointerId)
+    cam.drag = { x: event.clientX, y: event.clientY, moved: 0 }
+    canvas.classList.add('dragging')
+  })
+  canvas.addEventListener('pointermove', event => {
+    const rect = canvas.getBoundingClientRect()
+    if (cam.drag) {
+      const dx = event.clientX - cam.drag.x, dy = event.clientY - cam.drag.y
+      cam.drag.moved += Math.abs(dx) + Math.abs(dy)
+      cam.yaw -= dx * 0.006
+      cam.pitch = Math.max(-1.35, Math.min(1.35, cam.pitch + dy * 0.005))
+      cam.drag.x = event.clientX; cam.drag.y = event.clientY
+      cam.idleAt = performance.now()
+      return
+    }
+    hover = pick(event.clientX - rect.left, event.clientY - rect.top)
+    canvas.classList.toggle('pointing', hover >= 0)
+  })
+  const endDrag = event => {
+    if (!cam.drag) return
+    const click = cam.drag.moved < 5
+    cam.drag = null
+    canvas.classList.remove('dragging')
+    cam.idleAt = performance.now()
+    if (click) {
+      const rect = canvas.getBoundingClientRect()
+      const hit = pick(event.clientX - rect.left, event.clientY - rect.top)
+      selected = hit >= 0 ? nodes[hit].id : null
+      renderInfo(model)
+    }
+  }
+  canvas.addEventListener('pointerup', endDrag)
+  canvas.addEventListener('pointercancel', endDrag)
+  canvas.addEventListener('pointerleave', () => { hover = -1 })
+  canvas.addEventListener('wheel', event => {
+    event.preventDefault()
+    cam.dist = Math.max(5, Math.min(120, cam.dist * Math.exp(event.deltaY * 0.0012)))
+    cam.idleAt = performance.now()
+  }, { passive: false })
+  canvas.addEventListener('dblclick', () => { cam.dist = cam.fit; selected = null; renderInfo(model) })
+
+  // ── Drawing ──
+  const subtreeOf = id => {
+    const out = new Set([id])
+    const walk = from => { for (const line of model.children.get(from) ?? []) if (!out.has(line.child)) { out.add(line.child); walk(line.child) } }
+    walk(id)
+    return out
+  }
+
+  const draw = camera => {
+    ensureTargets()
+    ensureBuffers()
+    const { device, context } = gpu
+    const focus = selected ? subtreeOf(selected) : null
+    const flagsOf = (node, i) => (focus && !focus.has(node.id) ? 1 : 0) | (node.low ? 2 : 0) | (node.id === selected ? 4 : 0) | (i === hover ? 8 : 0)
+
+    const nodeData = new Float32Array(nodes.length * 8)
+    nodes.forEach((node, i) => {
+      const c = colors[node.item.kind] ?? colors.raw
+      nodeData.set([node.x, node.y, node.z, node.radius * (i === hover ? 1.12 : 1), c[0], c[1], c[2], flagsOf(node, i)], i * 8)
+    })
+    const edgeData = new Float32Array(edges.length * 16)
+    edges.forEach(({ a, b, weight, phase }, i) => {
+      const ca = colors[a.item.kind] ?? colors.raw, cb = colors[b.item.kind] ?? colors.raw
+      const dim = focus && !(focus.has(a.id) && focus.has(b.id)) ? 1 : 0
+      edgeData.set([a.x, a.y, a.z, phase, b.x, b.y, b.z, weight, ca[0], ca[1], ca[2], dim, cb[0], cb[1], cb[2], 0], i * 16)
+    })
+    const uniforms = new Float32Array(32)
+    uniforms.set(viewProj, 0)
+    uniforms.set([...camera.right, 0], 16)
+    uniforms.set([...camera.up, 0], 20)
+    uniforms.set([size[0], size[1], clock, dpr], 24)
+    uniforms.set([...camera.eye, reducedMotion.matches ? 0 : 1], 28)
+    device.queue.writeBuffer(gpu.uniform, 0, uniforms)
+    if (nodes.length) device.queue.writeBuffer(gpu.nodeBuf, 0, nodeData)
+    if (edges.length) device.queue.writeBuffer(gpu.edgeBuf, 0, edgeData)
+
+    const encoder = device.createCommandEncoder()
+    const pass = encoder.beginRenderPass({
+      colorAttachments: [{ view: gpu.msaa.createView(), resolveTarget: context.getCurrentTexture().createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'discard' }],
+      depthStencilAttachment: { view: gpu.depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' }
+    })
+    pass.setBindGroup(0, gpu.bind)
+    if (nodes.length) {
+      pass.setPipeline(gpu.nodePipe); pass.setVertexBuffer(0, gpu.nodeBuf); pass.draw(4, nodes.length)
+    }
+    if (edges.length) {
+      pass.setPipeline(gpu.edgePipe); pass.setVertexBuffer(0, gpu.edgeBuf); pass.draw(4, edges.length)
+    }
+    if (nodes.length) {
+      pass.setPipeline(gpu.haloPipe); pass.setVertexBuffer(0, gpu.nodeBuf); pass.draw(4, nodes.length)
+    }
+    pass.end()
+    device.queue.submit([encoder.finish()])
+  }
+
+  const placeLabels = () => {
+    const showAll = nodes.length <= 26
+    const focus = selected ? subtreeOf(selected) : null
+    for (const span of labelsEl.children) {
+      const node = byId.get(span.dataset.id)
+      if (!node) continue
+      const i = node.index
+      const hot = i === hover || node.id === selected
+      const shown = projected[i * 4 + 3] > 0 && (hot || showAll || node.level <= 1 || node.item.kind === 'product') && !(focus && !focus.has(node.id))
+      span.classList.toggle('on', shown)
+      span.classList.toggle('hot', hot)
+      if (!shown) continue
+      span.style.setProperty('--x', projected[i * 4].toFixed(1))
+      span.style.setProperty('--y', (projected[i * 4 + 1] - projected[i * 4 + 2]).toFixed(1))
+      span.style.setProperty('--o', hot ? 1 : Math.max(0.35, Math.min(1, 26 / projected[i * 4 + 3])).toFixed(2))
+    }
+  }
+
+  const frame = now => {
+    if (!visible || fallback) { running = false; return }
+    requestAnimationFrame(frame)
+    const dt = Math.min(0.05, (now - last) / 1000)
+    last = now
+    if (!reducedMotion.matches) clock += dt
+    simulate()
+    const camera = updateCamera(dt)
+    project()
+    if (gpu) draw(camera)
+    placeLabels()
+  }
+
+  return {
+    async show () {
+      visible = true
+      if (!gpuTried) {
+        gpuTried = true
+        gpu = await initGpu()
+        if (!gpu) useFallback()
+        else hintEl.textContent = 'Drag to orbit · scroll to zoom · click a node · double-click to reset'
+      }
+      if (model) update(model)
+      if (!running && !fallback) { running = true; last = performance.now(); requestAnimationFrame(frame) }
+    },
+    hide () { visible = false },
+    update (m) { if (visible) update(m) },
+    get state () { return { gpu: !!gpu, fallback, nodes: nodes.length, edges: edges.length, running, settled: alpha < 0.004 } }
+  }
+}
+const graph = createGraph()
+
+// ── Sample workshop: fixed ids, so two devices seeding at once converge ──────
+const seedWorkshop = async () => {
+  if (store.has('settings') && [...store.values()].some(v => v?.type === 'item')) return toast('This workshop already has data', 'warning')
+  toast('Building the sample workshop…')
+  const now = Date.now()
+  const settings = { type: 'settings', name: 'Forja Works', laborRate: 32, overhead: 35, city: 'Madrid', location: { latitude: 40.4168, longitude: -3.7038 } }
+  const perMinute = (settings.laborRate * (1 + settings.overhead / 100)) / 60
+  // [key, name, sku, unit, cost, leadDays, opening lot, recent lot, used in 30 days, minimum]
+  const raws = [
+    ['tube', 'Steel tube 40×40', 'RM-TUBE40', 'm', 6.2, 3, 60, 40, 52],
+    ['plate', 'Steel plate 3 mm', 'RM-PLATE3', 'kg', 2.4, 3, 80, 40, 66],
+    ['oak', 'Oak board 30 mm', 'RM-OAK30', 'm²', 48, 6, 10, 6, 9],
+    ['ply', 'Birch plywood 18 mm', 'RM-PLY18', 'm²', 21, 6, 6, 4, 4],
+    ['screw', 'M6 screw', 'RM-M6', 'pcs', 0.05, 2, 2000, 1000, 900, 500],
+    ['paint', 'Powder coat, graphite', 'RM-PAINT', 'kg', 14, 4, 15, 10, 13],
+    ['actuator', 'Linear actuator 1000 N', 'RM-ACT1K', 'pcs', 58, 10, 14, 0, 12],
+    ['controller', 'Controller board', 'RM-CTRL', 'pcs', 22, 7, 10, 0, 6],
+    ['psu', 'Power supply 36 V', 'RM-PSU36', 'pcs', 19, 7, 10, 0, 8],
+    ['harness', 'Cable harness', 'RM-HARN', 'pcs', 6, 7, 20, 0, 8],
+    ['felt', 'Felt pad', 'RM-FELT', 'pcs', 0.3, 2, 200, 0, 60],
+    ['slides', 'Drawer slides, pair', 'RM-SLIDE', 'pair', 9, 2, 10, 0, 2]
+  ]
+  // [key, kind, name, sku, labour minutes, components, stock, price]
+  const made = [
+    ['leg', 'part', 'Leg column', 'PT-LEGCOL', 12, [['tube', 1.4], ['paint', 0.15]], 6],
+    ['foot', 'part', 'Foot bracket', 'PT-FOOT', 9, [['plate', 1.8], ['paint', 0.05]], 4],
+    ['crossbar', 'part', 'Crossbar', 'PT-XBAR', 8, [['tube', 1.2], ['paint', 0.1]], 3],
+    ['top', 'part', 'Oak top panel', 'PT-TOP', 25, [['oak', 1], ['screw', 4]], 2],
+    ['ctrlbox', 'part', 'Control box', 'PT-CTRLBOX', 15, [['controller', 1], ['harness', 1]], 3],
+    ['drawer', 'part', 'Drawer box', 'PT-DRAWER', 20, [['ply', 0.4], ['slides', 1], ['screw', 12]], 1],
+    ['lift', 'assembly', 'Lifting leg', 'AS-LIFT', 10, [['leg', 1], ['foot', 1], ['actuator', 1], ['felt', 2], ['screw', 6]], 2],
+    ['frame', 'assembly', 'Desk frame', 'AS-FRAME', 18, [['lift', 2], ['crossbar', 1], ['screw', 16]], 1],
+    ['drive', 'assembly', 'Drive kit', 'AS-DRIVE', 6, [['ctrlbox', 1], ['psu', 1]], 2],
+    ['arc', 'product', 'Standing desk Arc', 'FG-ARC', 20, [['frame', 1], ['drive', 1], ['top', 1], ['screw', 8]], 1, 890],
+    ['studio', 'product', 'Standing desk Arc Studio', 'FG-STUDIO', 30, [['frame', 1], ['drive', 1], ['top', 1], ['drawer', 2], ['screw', 12]], 0, 1190],
+    ['anvil', 'product', 'Workbench Anvil', 'FG-ANVIL', 45, [['leg', 4], ['foot', 4], ['crossbar', 2], ['top', 1], ['screw', 24]], 0, 760]
+  ]
+  const key = k => `item:sample-${k}`
+  const writes = [db.put(settings, 'settings')]
+  const cost = new Map(raws.map(r => [r[0], r[4]]))
+  for (const [k, , , , labor, parts] of made) cost.set(k, parts.reduce((sum, [c, q]) => sum + q * cost.get(c), 0) + labor * perMinute)
+
+  for (const [k, name, sku, unit, price, leadDays, open, recent, used, reorder = 0] of raws) {
+    writes.push(db.put({ type: 'item', kind: 'raw', name, sku, unit, cost: price, leadDays, reorder, labor: 0, price: 0 }, key(k)))
+    writes.push(db.put({ type: 'lot', item: key(k), qty: open, unitCost: Math.round(price * 0.94 * 1000) / 1000, source: 'opening', at: now - 45 * DAY }, `lot:sample-${k}-1`))
+    if (recent) writes.push(db.put({ type: 'lot', item: key(k), qty: recent, unitCost: Math.round(price * 1.04 * 1000) / 1000, source: 'purchase', at: now - 12 * DAY }, `lot:sample-${k}-2`))
+    ;[26, 19, 11, 4].forEach((ago, i) => writes.push(db.put({
+      type: 'issue', item: key(k), lot: `lot:sample-${k}-1`, qty: Math.round((used / 4) * 100) / 100, unitCost: Math.round(price * 0.94 * 1000) / 1000, reason: 'build', ref: 'history', at: now - ago * DAY
+    }, `issue:sample-${k}-${i}`)))
+  }
+  const links = []
+  for (const [k, kind, name, sku, labor, parts, stock, price = 0] of made) {
+    writes.push(db.put({ type: 'item', kind, name, sku, unit: 'pcs', labor, price, cost: 0, reorder: 0 }, key(k)))
+    if (stock) writes.push(db.put({ type: 'lot', item: key(k), qty: stock, unitCost: Math.round(cost.get(k) * 100) / 100, source: 'build', at: now - 9 * DAY }, `lot:sample-${k}-1`))
+    for (const [child, qty] of parts) {
+      const id = `bom:${key(k)}>${key(child)}`
+      writes.push(db.put({ type: 'bom', parent: key(k), child: key(child), qty }, id))
+      links.push([key(k), id], [id, key(child)])
+    }
+  }
+  const suppliers = [
+    ['aceros', 'Central Steel Supply', 'Getafe', 40.3057, -3.7329, ['tube', 'plate', 'screw'], 3],
+    ['tajo', 'Tagus Timber', 'Toledo', 39.8628, -4.0273, ['oak', 'ply'], 6],
+    ['motion', 'Iberia Motion Parts', 'Zaragoza', 41.6488, -0.8891, ['actuator', 'controller', 'psu', 'harness'], 10],
+    ['henares', 'Henares Coatings', 'Alcalá de Henares', 40.4818, -3.3643, ['paint'], 4],
+    ['norte', 'Northside Hardware', 'Alcobendas', 40.5475, -3.6420, ['screw', 'felt', 'slides'], 2],
+    ['levante', 'Levante Electronics', 'Valencia', 39.4699, -0.3763, ['controller', 'psu', 'harness'], 7],
+    ['cantabrico', 'Biscay Iron & Steel', 'Bilbao', 43.2630, -2.9350, ['tube', 'plate'], 8],
+    ['sur', 'Southern Components', 'Seville', 37.3891, -5.9845, ['actuator', 'slides', 'felt'], 9]
+  ]
+  for (const [k, name, city, latitude, longitude, supplies, leadDays] of suppliers)
+    writes.push(db.put({ type: 'supplier', name, city, location: { latitude, longitude }, supplies: supplies.map(key), leadDays }, `supplier:sample-${k}`))
+  const day = ago => now + ago * DAY
+  const orders = [
+    ['so1', 'SO-1041', 'arc', 4, 890, 'Northbridge Studio', 5, 'open'],
+    ['so2', 'SO-1042', 'studio', 2, 1190, 'Lumen Studio', 9, 'open'],
+    ['so3', 'SO-1043', 'anvil', 3, 760, 'Ironbark Workshop', 16, 'open'],
+    ['so4', 'SO-1040', 'arc', 1, 890, 'Vega Architects', 2, 'ready'],
+    ['so5', 'SO-1038', 'studio', 1, 1190, 'Prado Legal', -8, 'shipped'],
+    ['so6', 'SO-1035', 'arc', 2, 890, 'Hive Coworking', -20, 'shipped']
+  ]
+  for (const [k, number, item, qty, price, customer, due, status] of orders) {
+    const dueAt = startOfDay(day(due)) + 12 * 36e5
+    writes.push(db.put({
+      type: 'order', number, item: key(item), qty, price, customer, due: isoDay(dueAt), dueAt, status, createdAt: day(due - 14),
+      ...(status === 'shipped' ? { shippedAt: day(due - 1), cogs: Math.round(cost.get(item) * qty * 1.03 * 100) / 100 } : {}),
+      ...(status === 'ready' ? { readyAt: day(-1) } : {})
+    }, `order:sample-${k}`))
+  }
+  writes.push(db.put({ type: 'po', number: 'PO-2201', item: key('tube'), qty: 40, unitCost: 6.2, supplier: 'supplier:sample-aceros', supplierName: 'Central Steel Supply', status: 'ordered', at: day(-1) }, 'po:sample-1'))
+  await Promise.all(writes)
+  await Promise.all(links.map(([a, b]) => db.link(a, b)))
+  toast('Sample workshop ready', 'success')
+}
+
+// ── Wiring ───────────────────────────────────────────────────────────────────
+for (const btn of document.querySelectorAll('.nav-btn')) btn.addEventListener('click', () => go(btn.dataset.view))
+$('#settings-btn').addEventListener('click', () => actions.settings())
+$('#invite-btn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(location.href.split('#')[0]); toast('Invite link copied — open it on another device', 'success') }
+  catch { toast(`Open this workshop elsewhere with ?room=${room}`, 'info') }
+})
+$('#item-form').elements.kind.addEventListener('change', event => { $('#item-form').dataset.kind = event.target.value })
+addEventListener('hashchange', () => go(location.hash.slice(1)))
+
+const presenceEl = $('#presence')
+const updatePresence = () => {
+  const count = Object.keys(db.room?.getPeers?.() ?? {}).length
+  presenceEl.textContent = `${count} ${count === 1 ? 'peer' : 'peers'}`
+  presenceEl.classList.toggle('live', count > 0)
+}
+db.room?.on('peer:join', updatePresence)
+db.room?.on('peer:leave', updatePresence)
+updatePresence()
+
+window.forja = { db, get model () { return model }, graph, seedWorkshop, planBuild: (id, qty) => planBuild(model, id, qty) }
+go(location.hash.slice(1) || 'overview')
+markDirty()
+</script>
+</body>
+</html>
